@@ -1,0 +1,596 @@
+{
+  "actors": [
+    {
+      "id": "80b8e6ec-cbf0-4f39-9a3e-483d0f697319",
+      "text": "Customer",
+      "type": "istar.Role",
+      "x": 78,
+      "y": 256,
+      "nodes": [
+        {
+          "id": "c0c0dffb-a1d6-4c96-b04a-c95177320b2a",
+          "text": "Food Safety Issue Resolved",
+          "type": "istar.Goal",
+          "x": 247,
+          "y": 387,
+          "customProperties": {}
+        },
+        {
+          "id": "3a33925a-053f-4c01-bd71-2617241e9811",
+          "text": "Report Food Safety Issue",
+          "type": "istar.Task",
+          "x": 351,
+          "y": 482,
+          "customProperties": {}
+        },
+        {
+          "id": "8f2bcd4c-bc71-4492-ac12-6f605a73c7b3",
+          "text": "Unsafe Product Removed",
+          "type": "istar.Goal",
+          "x": 141,
+          "y": 447,
+          "customProperties": {}
+        },
+        {
+          "id": "3ab96f2e-de04-450f-8139-32d9c6ea7024",
+          "text": "Trust in BRFN Platform",
+          "type": "istar.Quality",
+          "x": 184,
+          "y": 297,
+          "customProperties": {}
+        },
+        {
+          "id": "dcc2e30a-a060-4b0f-9103-16501cb7b0f3",
+          "text": "Accurate Food Safety Info Received",
+          "type": "istar.Quality",
+          "x": 348,
+          "y": 301,
+          "customProperties": {}
+        }
+      ]
+    },
+    {
+      "id": "6402526e-fb4f-441a-a3dd-30b6badde99a",
+      "text": "Producer",
+      "type": "istar.Role",
+      "x": 700,
+      "y": 21,
+      "nodes": [
+        {
+          "id": "a88ff431-253d-4f3e-ba91-91b12185b7aa",
+          "text": "Products Sold Safely",
+          "type": "istar.Goal",
+          "x": 864,
+          "y": 283,
+          "customProperties": {}
+        },
+        {
+          "id": "bf16785f-b508-416e-95ee-0829e372c314",
+          "text": "Maintain Accurate Product Info",
+          "type": "istar.Task",
+          "x": 740,
+          "y": 181,
+          "customProperties": {}
+        },
+        {
+          "id": "d21ac6a0-a2ea-4aa8-9f46-d5fe6fb27894",
+          "text": "Investigate and Respond to Issue",
+          "type": "istar.Task",
+          "x": 980,
+          "y": 181,
+          "customProperties": {}
+        },
+        {
+          "id": "55e09391-a090-4b35-8104-b573b44492b9",
+          "text": "Reputation Protected",
+          "type": "istar.Quality",
+          "x": 868,
+          "y": 101,
+          "customProperties": {}
+        }
+      ]
+    },
+    {
+      "id": "ca34a704-f2bb-4d4a-b978-88b463e4efa3",
+      "text": "BRFN Platform",
+      "type": "istar.Agent",
+      "x": 700,
+      "y": 480,
+      "nodes": [
+        {
+          "id": "c1eb07e3-bb5b-4691-9a06-95d7629b4331",
+          "text": "Incident Managed End to End",
+          "type": "istar.Goal",
+          "x": 778,
+          "y": 621,
+          "customProperties": {}
+        },
+        {
+          "id": "162b62a4-3992-4ef4-9af5-a83451f057bc",
+          "text": "Create Incident Record",
+          "type": "istar.Task",
+          "x": 726,
+          "y": 555,
+          "customProperties": {}
+        },
+        {
+          "id": "2e633f13-9ea7-448c-91cc-e33a2503e683",
+          "text": "Trace Product, Producer and Orders",
+          "type": "istar.Task",
+          "x": 927,
+          "y": 523,
+          "customProperties": {}
+        },
+        {
+          "id": "7ffe24bf-f893-4069-8053-1b6c76a9524a",
+          "text": "Accurate Assesment of Risk",
+          "type": "istar.Goal",
+          "x": 906,
+          "y": 641,
+          "customProperties": {}
+        },
+        {
+          "id": "81e9f2e1-8ae0-488c-afd1-54cab42e29cc",
+          "text": "Suspend Product and Notify Customers",
+          "type": "istar.Task",
+          "x": 777,
+          "y": 733,
+          "customProperties": {}
+        },
+        {
+          "id": "9a8f21f9-28b2-4db9-9db5-6f802c513d32",
+          "text": "Reliable Customer Notification",
+          "type": "istar.Quality",
+          "x": 777,
+          "y": 861,
+          "customProperties": {}
+        },
+        {
+          "id": "8d320295-b296-442c-9050-27ca58832c91",
+          "text": "Pass to Representative for Review",
+          "type": "istar.Task",
+          "x": 1016,
+          "y": 694,
+          "customProperties": {}
+        },
+        {
+          "id": "6e343bdf-38d2-4035-b371-b09f764f129b",
+          "text": "Failed Notification Followed Up",
+          "type": "istar.Quality",
+          "x": 934,
+          "y": 858,
+          "customProperties": {}
+        }
+      ]
+    },
+    {
+      "id": "891f506d-ff19-4b7f-a468-d9d09d8b5833",
+      "text": "BRFN Marketplace Representative",
+      "type": "istar.Role",
+      "x": 1402,
+      "y": 604,
+      "nodes": [
+        {
+          "id": "f9733e1a-556d-487b-8337-3487977a0f8c",
+          "text": "Incident Handled Responsibly",
+          "type": "istar.Goal",
+          "x": 1507,
+          "y": 684,
+          "customProperties": {}
+        },
+        {
+          "id": "aea0abe5-39c2-4886-9c3e-ff8b64535362",
+          "text": "Review and Decide Final Outcome",
+          "type": "istar.Task",
+          "x": 1422,
+          "y": 734,
+          "customProperties": {}
+        },
+        {
+          "id": "4cfc956b-5e9d-4214-951c-e97ccd5eda7d",
+          "text": "Follow Up Any Failed Notification",
+          "type": "istar.Task",
+          "x": 1563,
+          "y": 771,
+          "customProperties": {}
+        }
+      ]
+    }
+  ],
+  "orphans": [],
+  "dependencies": [
+    {
+      "id": "fae28712-c1b6-4fc4-8b5b-4f684425ee39",
+      "text": "Incident Report Details",
+      "type": "istar.Resource",
+      "x": 561,
+      "y": 541,
+      "customProperties": {},
+      "source": "162b62a4-3992-4ef4-9af5-a83451f057bc",
+      "target": "3a33925a-053f-4c01-bd71-2617241e9811"
+    },
+    {
+      "id": "937d537b-d964-435f-8b40-b20354cf1185",
+      "text": "Produce Issue Handled",
+      "type": "istar.Goal",
+      "x": 544,
+      "y": 598,
+      "customProperties": {},
+      "source": "3a33925a-053f-4c01-bd71-2617241e9811",
+      "target": "c1eb07e3-bb5b-4691-9a06-95d7629b4331"
+    },
+    {
+      "id": "b5ff7fe6-c85c-4827-9d7b-f21f7841ae08",
+      "text": "Affected Product Suspended from BRFN",
+      "type": "istar.Goal",
+      "x": 534,
+      "y": 667,
+      "customProperties": {},
+      "source": "8f2bcd4c-bc71-4492-ac12-6f605a73c7b3",
+      "target": "81e9f2e1-8ae0-488c-afd1-54cab42e29cc"
+    },
+    {
+      "id": "1fba728d-0c86-4858-aaa4-a1dd706e8f08",
+      "text": "Notification Delivered within 24hrs",
+      "type": "istar.Quality",
+      "x": 526,
+      "y": 735,
+      "customProperties": {},
+      "source": "8f2bcd4c-bc71-4492-ac12-6f605a73c7b3",
+      "target": "9a8f21f9-28b2-4db9-9db5-6f802c513d32"
+    },
+    {
+      "id": "b3c0e45b-2cd0-466b-aa76-3a4bfc76c5e4",
+      "text": "Accurate Food Safety Information",
+      "type": "istar.Quality",
+      "x": 559,
+      "y": 231,
+      "customProperties": {},
+      "source": "dcc2e30a-a060-4b0f-9103-16501cb7b0f3",
+      "target": "bf16785f-b508-416e-95ee-0829e372c314"
+    },
+    {
+      "id": "b04102aa-a3eb-405b-9094-22da561e605c",
+      "text": "Incident Information",
+      "type": "istar.Resource",
+      "x": 967,
+      "y": 363,
+      "customProperties": {},
+      "source": "2e633f13-9ea7-448c-91cc-e33a2503e683",
+      "target": "d21ac6a0-a2ea-4aa8-9f46-d5fe6fb27894"
+    },
+    {
+      "id": "6f441914-d2aa-4a4b-b6a5-04c18a7f61ae",
+      "text": "Incident Reviewed and Closed",
+      "type": "istar.Goal",
+      "x": 1240,
+      "y": 715,
+      "customProperties": {},
+      "source": "8d320295-b296-442c-9050-27ca58832c91",
+      "target": "aea0abe5-39c2-4886-9c3e-ff8b64535362"
+    },
+    {
+      "id": "459080d0-31e0-4a22-96b8-74a1dd9d916f",
+      "text": "Manual Follow-Up",
+      "type": "istar.Task",
+      "x": 1236,
+      "y": 819,
+      "customProperties": {},
+      "source": "6e343bdf-38d2-4035-b371-b09f764f129b",
+      "target": "4cfc956b-5e9d-4214-951c-e97ccd5eda7d"
+    },
+    {
+      "id": "ac4b0133-83ba-4581-80e0-52e1fb2bcda4",
+      "text": "Reliable and Fast Confirmations of Incidents",
+      "type": "istar.Quality",
+      "x": 1105,
+      "y": 347,
+      "customProperties": {
+        "Description": ""
+      },
+      "source": "2e633f13-9ea7-448c-91cc-e33a2503e683",
+      "target": "d21ac6a0-a2ea-4aa8-9f46-d5fe6fb27894"
+    }
+  ],
+  "links": [
+    {
+      "id": "456f8cef-3f4c-453e-a66b-5e2177803b53",
+      "type": "istar.DependencyLink",
+      "source": "ac4b0133-83ba-4581-80e0-52e1fb2bcda4",
+      "target": "d21ac6a0-a2ea-4aa8-9f46-d5fe6fb27894"
+    },
+    {
+      "id": "a8f0f066-900c-4392-abcc-318457429d2b",
+      "type": "istar.DependencyLink",
+      "source": "2e633f13-9ea7-448c-91cc-e33a2503e683",
+      "target": "ac4b0133-83ba-4581-80e0-52e1fb2bcda4"
+    },
+    {
+      "id": "13b02938-4c3e-477a-8460-16a009f4d0da",
+      "type": "istar.DependencyLink",
+      "source": "459080d0-31e0-4a22-96b8-74a1dd9d916f",
+      "target": "4cfc956b-5e9d-4214-951c-e97ccd5eda7d"
+    },
+    {
+      "id": "be57b28f-9f10-464f-b457-fb46dade9eaf",
+      "type": "istar.DependencyLink",
+      "source": "6e343bdf-38d2-4035-b371-b09f764f129b",
+      "target": "459080d0-31e0-4a22-96b8-74a1dd9d916f"
+    },
+    {
+      "id": "c89852d4-4b72-45d9-8a39-ea158e3cec14",
+      "type": "istar.DependencyLink",
+      "source": "6f441914-d2aa-4a4b-b6a5-04c18a7f61ae",
+      "target": "aea0abe5-39c2-4886-9c3e-ff8b64535362"
+    },
+    {
+      "id": "5639d5aa-cefd-445b-bb79-a7f4da341b77",
+      "type": "istar.DependencyLink",
+      "source": "8d320295-b296-442c-9050-27ca58832c91",
+      "target": "6f441914-d2aa-4a4b-b6a5-04c18a7f61ae"
+    },
+    {
+      "id": "fbbded1c-4292-4903-b378-b71974d5ef82",
+      "type": "istar.DependencyLink",
+      "source": "b04102aa-a3eb-405b-9094-22da561e605c",
+      "target": "d21ac6a0-a2ea-4aa8-9f46-d5fe6fb27894"
+    },
+    {
+      "id": "32772ae8-c89c-4f40-bdac-321fabd23de4",
+      "type": "istar.DependencyLink",
+      "source": "2e633f13-9ea7-448c-91cc-e33a2503e683",
+      "target": "b04102aa-a3eb-405b-9094-22da561e605c"
+    },
+    {
+      "id": "5d747233-db10-4d13-b8ae-94202f22b157",
+      "type": "istar.DependencyLink",
+      "source": "b3c0e45b-2cd0-466b-aa76-3a4bfc76c5e4",
+      "target": "bf16785f-b508-416e-95ee-0829e372c314"
+    },
+    {
+      "id": "6d09c26d-d714-44d4-99e5-3f7c096fd078",
+      "type": "istar.DependencyLink",
+      "source": "dcc2e30a-a060-4b0f-9103-16501cb7b0f3",
+      "target": "b3c0e45b-2cd0-466b-aa76-3a4bfc76c5e4"
+    },
+    {
+      "id": "829c798f-c570-49e5-9fe8-0cafb59ba85c",
+      "type": "istar.DependencyLink",
+      "source": "1fba728d-0c86-4858-aaa4-a1dd706e8f08",
+      "target": "9a8f21f9-28b2-4db9-9db5-6f802c513d32"
+    },
+    {
+      "id": "f18d3cc1-5e37-4b74-8674-1f26f390be98",
+      "type": "istar.DependencyLink",
+      "source": "8f2bcd4c-bc71-4492-ac12-6f605a73c7b3",
+      "target": "1fba728d-0c86-4858-aaa4-a1dd706e8f08"
+    },
+    {
+      "id": "f4145397-8e49-45f6-9742-ed3d0c34baba",
+      "type": "istar.DependencyLink",
+      "source": "b5ff7fe6-c85c-4827-9d7b-f21f7841ae08",
+      "target": "81e9f2e1-8ae0-488c-afd1-54cab42e29cc"
+    },
+    {
+      "id": "a9625bd8-ff91-4d82-ae10-4c0996ecf34f",
+      "type": "istar.DependencyLink",
+      "source": "8f2bcd4c-bc71-4492-ac12-6f605a73c7b3",
+      "target": "b5ff7fe6-c85c-4827-9d7b-f21f7841ae08"
+    },
+    {
+      "id": "6ba4353e-f222-4a3e-b360-b6b630679bec",
+      "type": "istar.DependencyLink",
+      "source": "937d537b-d964-435f-8b40-b20354cf1185",
+      "target": "c1eb07e3-bb5b-4691-9a06-95d7629b4331"
+    },
+    {
+      "id": "ca26f438-73ac-4a4c-8ef8-6ab15298d656",
+      "type": "istar.DependencyLink",
+      "source": "3a33925a-053f-4c01-bd71-2617241e9811",
+      "target": "937d537b-d964-435f-8b40-b20354cf1185"
+    },
+    {
+      "id": "4d159c01-78e3-44e7-883d-96142ca45d97",
+      "type": "istar.DependencyLink",
+      "source": "fae28712-c1b6-4fc4-8b5b-4f684425ee39",
+      "target": "3a33925a-053f-4c01-bd71-2617241e9811"
+    },
+    {
+      "id": "580eeddd-3791-4737-ab6d-a35f5875d411",
+      "type": "istar.DependencyLink",
+      "source": "162b62a4-3992-4ef4-9af5-a83451f057bc",
+      "target": "fae28712-c1b6-4fc4-8b5b-4f684425ee39"
+    },
+    {
+      "id": "88eca248-0673-4671-a909-d9faff825693",
+      "type": "istar.AndRefinementLink",
+      "source": "3a33925a-053f-4c01-bd71-2617241e9811",
+      "target": "c0c0dffb-a1d6-4c96-b04a-c95177320b2a"
+    },
+    {
+      "id": "649cdd6d-13cc-46bf-aac4-152cd93dc210",
+      "type": "istar.AndRefinementLink",
+      "source": "8f2bcd4c-bc71-4492-ac12-6f605a73c7b3",
+      "target": "c0c0dffb-a1d6-4c96-b04a-c95177320b2a"
+    },
+    {
+      "id": "e5a05cef-0446-4590-b82e-cf08b29093a2",
+      "type": "istar.ContributionLink",
+      "source": "8f2bcd4c-bc71-4492-ac12-6f605a73c7b3",
+      "target": "3ab96f2e-de04-450f-8139-32d9c6ea7024"
+    },
+    {
+      "id": "0340e16b-53d3-49bc-9e34-859f392debff",
+      "type": "istar.AndRefinementLink",
+      "source": "bf16785f-b508-416e-95ee-0829e372c314",
+      "target": "a88ff431-253d-4f3e-ba91-91b12185b7aa"
+    },
+    {
+      "id": "c4bd36df-ce46-49a3-be5f-9eda2e623833",
+      "type": "istar.AndRefinementLink",
+      "source": "d21ac6a0-a2ea-4aa8-9f46-d5fe6fb27894",
+      "target": "a88ff431-253d-4f3e-ba91-91b12185b7aa"
+    },
+    {
+      "id": "46ba3ba7-c8cc-4fd2-889b-7a9f7110e010",
+      "type": "istar.ContributionLink",
+      "source": "bf16785f-b508-416e-95ee-0829e372c314",
+      "target": "55e09391-a090-4b35-8104-b573b44492b9"
+    },
+    {
+      "id": "753fe348-48c8-44f9-84e4-e25f8065998b",
+      "type": "istar.ContributionLink",
+      "source": "d21ac6a0-a2ea-4aa8-9f46-d5fe6fb27894",
+      "target": "55e09391-a090-4b35-8104-b573b44492b9"
+    },
+    {
+      "id": "0aa7f135-bfb5-43ef-98fb-a7192cd89bc2",
+      "type": "istar.AndRefinementLink",
+      "source": "162b62a4-3992-4ef4-9af5-a83451f057bc",
+      "target": "c1eb07e3-bb5b-4691-9a06-95d7629b4331"
+    },
+    {
+      "id": "414e5b41-4227-459e-8922-fdd8724238b7",
+      "type": "istar.AndRefinementLink",
+      "source": "2e633f13-9ea7-448c-91cc-e33a2503e683",
+      "target": "c1eb07e3-bb5b-4691-9a06-95d7629b4331"
+    },
+    {
+      "id": "d046856f-9554-49e0-826f-7a147e52bee1",
+      "type": "istar.AndRefinementLink",
+      "source": "7ffe24bf-f893-4069-8053-1b6c76a9524a",
+      "target": "c1eb07e3-bb5b-4691-9a06-95d7629b4331"
+    },
+    {
+      "id": "c3133432-ef8d-435f-b9ee-b88352ad674c",
+      "type": "istar.AndRefinementLink",
+      "source": "81e9f2e1-8ae0-488c-afd1-54cab42e29cc",
+      "target": "7ffe24bf-f893-4069-8053-1b6c76a9524a"
+    },
+    {
+      "id": "c778f0e3-607b-45a2-a0b4-7a18309c7544",
+      "type": "istar.AndRefinementLink",
+      "source": "8d320295-b296-442c-9050-27ca58832c91",
+      "target": "7ffe24bf-f893-4069-8053-1b6c76a9524a"
+    },
+    {
+      "id": "cad46db3-2d58-4e30-887c-ef31151f2906",
+      "type": "istar.ContributionLink",
+      "source": "81e9f2e1-8ae0-488c-afd1-54cab42e29cc",
+      "target": "9a8f21f9-28b2-4db9-9db5-6f802c513d32"
+    },
+    {
+      "id": "ade23214-2de1-470b-824b-dd8305665ca4",
+      "type": "istar.AndRefinementLink",
+      "source": "aea0abe5-39c2-4886-9c3e-ff8b64535362",
+      "target": "f9733e1a-556d-487b-8337-3487977a0f8c"
+    },
+    {
+      "id": "e65e2375-833e-48ef-b463-e61e05f35aa4",
+      "type": "istar.AndRefinementLink",
+      "source": "4cfc956b-5e9d-4214-951c-e97ccd5eda7d",
+      "target": "f9733e1a-556d-487b-8337-3487977a0f8c"
+    },
+    {
+      "id": "b3e26ae8-ac7e-4a9c-8f69-ae787fb113ac",
+      "type": "istar.ContributionLink",
+      "source": "dcc2e30a-a060-4b0f-9103-16501cb7b0f3",
+      "target": "3ab96f2e-de04-450f-8139-32d9c6ea7024"
+    },
+    {
+      "id": "ba59e1a5-7256-4b40-9751-3fcb8c44d130",
+      "type": "istar.ContributionLink",
+      "source": "6e343bdf-38d2-4035-b371-b09f764f129b",
+      "target": "9a8f21f9-28b2-4db9-9db5-6f802c513d32"
+    }
+  ],
+  "display": {
+    "c0c0dffb-a1d6-4c96-b04a-c95177320b2a": {
+      "width": 87.5333251953125,
+      "height": 42.5
+    },
+    "3a33925a-053f-4c01-bd71-2617241e9811": {
+      "width": 105.5333251953125,
+      "height": 37.5
+    },
+    "8f2bcd4c-bc71-4492-ac12-6f605a73c7b3": {
+      "width": 91.5333251953125,
+      "height": 55.5
+    },
+    "dcc2e30a-a060-4b0f-9103-16501cb7b0f3": {
+      "width": 94.56182861328125,
+      "height": 63.67303466796875
+    },
+    "bf16785f-b508-416e-95ee-0829e372c314": {
+      "width": 97.5333251953125,
+      "height": 46.5
+    },
+    "d21ac6a0-a2ea-4aa8-9f46-d5fe6fb27894": {
+      "width": 120.28301239013672,
+      "height": 54.20283508300781
+    },
+    "c1eb07e3-bb5b-4691-9a06-95d7629b4331": {
+      "width": 92.5333251953125,
+      "height": 47.64999961853027
+    },
+    "162b62a4-3992-4ef4-9af5-a83451f057bc": {
+      "width": 103.5333251953125,
+      "height": 36.5
+    },
+    "2e633f13-9ea7-448c-91cc-e33a2503e683": {
+      "width": 112,
+      "height": 54.66666221618652
+    },
+    "7ffe24bf-f893-4069-8053-1b6c76a9524a": {
+      "width": 93.5333251953125,
+      "height": 58.66667175292969
+    },
+    "81e9f2e1-8ae0-488c-afd1-54cab42e29cc": {
+      "width": 126.5333251953125,
+      "height": 68.64999961853027
+    },
+    "8d320295-b296-442c-9050-27ca58832c91": {
+      "width": 101,
+      "height": 54.66666221618652
+    },
+    "f9733e1a-556d-487b-8337-3487977a0f8c": {
+      "width": 100.5333251953125,
+      "height": 40.64999961853027
+    },
+    "aea0abe5-39c2-4886-9c3e-ff8b64535362": {
+      "width": 92.5333251953125,
+      "height": 43.64999961853027
+    },
+    "4cfc956b-5e9d-4214-951c-e97ccd5eda7d": {
+      "width": 107.5333251953125,
+      "height": 49.64999961853027
+    },
+    "b5ff7fe6-c85c-4827-9d7b-f21f7841ae08": {
+      "width": 91.5333251953125,
+      "height": 50.666656494140625
+    },
+    "1fba728d-0c86-4858-aaa4-a1dd706e8f08": {
+      "width": 90.56121826171875,
+      "height": 72.67416381835938
+    },
+    "6f441914-d2aa-4a4b-b6a5-04c18a7f61ae": {
+      "width": 90.5333251953125,
+      "height": 46.66667175292969
+    },
+    "ac4b0133-83ba-4581-80e0-52e1fb2bcda4": {
+      "width": 95.31169891357422,
+      "height": 78.38067626953125
+    }
+  },
+  "tool": "pistar.2.1.0",
+  "istar": "2.0",
+  "saveDate": "Mon, 16 Nov 2026 13:58:07 GMT",
+  "diagram": {
+    "width": 2200,
+    "height": 1100,
+    "name": "Use Case 3 SR Model (Simplified, Fixed)",
+    "customProperties": {
+      "Description": "Simplified SR model for Food Quality Incident and Customer Traceability"
+    }
+  }
+}

@@ -5,7 +5,9 @@
 
 #region Imports
 import asyncio
-from camunda_orchestration_sdk import CamundaAsyncClient
+from importlib import import_module
+
+CamundaAsyncClient = import_module("camunda_orchestration_sdk").CamundaAsyncClient
 from workers import register_workers
 #endregion
 

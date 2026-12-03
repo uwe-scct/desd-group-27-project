@@ -77,7 +77,7 @@ htmlcov/
 *.key
 *.p12
 *.pfx
-*/CF1_Workers/DESD_new-env.sh
+*CF1_Workers/DESD_new-env.sh
 
 # Debug and error logs
 

@@ -16,22 +16,137 @@ from camunda_orchestration_sdk import (
     WorkerConfig,
 )
 
+from dataclasses import dataclass
+
+@dataclass
+class Producer():
+    id: str
+    name: str
+    email: str
+
+@dataclass
+class Product():
+    id: str
+    name: str
+    producer: Producer
+
+
 #region Test Data
+# Producers
+producers = [
+    Producer("P001", "Producer1", "Producer1@email.com"),
+    Producer("P002", "Producer2", "Producer2@email.com")
+]
+
+# Dictionary of products
+products = {prod.name:prod for prod in
+    [
+        Product("P001", "Pizza", producers[0]),
+        Product("P002", "Apple", producers[0]),
+        Product("P003", "Cake", producers[0]),
+        Product("P004", "Chicken", producers[1])
+    ]
+}
+
+issues = {}
+
+orders = dict.fromkeys(products.keys())
+orders["P001"] = ["O1001", "O1004", "O1005", "O1006"] # Order Numbers
+orders["P002"] = ["O1002", "O1007"]
+orders["P003"] = ["O1003"]
+orders["P004"] = []
 
 #endregion
 
 #region Service Tasks
 async def create_incident_record(job: ConnectedJobContext) -> dict[str, object]:
-    pass
+    # Read the process variables supplied to this job.
+    variables = job.variables.to_dict()
+
+    # Creates an issue dictionary/Hash 
+    issue = {
+        "issue_id": uuid.uuid4(),
+        "product_name": variables.get('product_name'),
+        "issue_description": variables.get('issue_description'),
+        "order_number": variables.get('order_number'),
+        "customer_contact_email": variables.get('customer_contact_email'),
+        "issue_severity": False,
+        "incident_status": None
+    }
+
+    # Appends the issue to the issues table
+    issues[issue["incident_id"]] = issue
+
+    # Returns issue back to the process
+    return issue
     
 async def identify_product(job: ConnectedJobContext) -> dict[str, object]:
-    pass
+    # Read the process variables supplied to this job.
+    variables = job.variables.to_dict()
+
+    # Gets the product name
+    product_name = variables.get('product_name')
+
+    # Searches the products_dictionary to get the product ID
+    product_id = None
+    try:
+        product_id = products[product_name].id
+
+    except Exception as e:
+        # Raises a job error if it was unable to find a product
+        raise JobError(
+            error_code="PRODUCT_IDENTIFY-001",
+            message="Unable to find product.",
+        )
+
+    # Returns product ID
+    return {
+        "product_id": product_id
+    }
+    
 
 async def identify_affected_orders(job: ConnectedJobContext) -> dict[str, object]:
-    pass
+    # Read the process variables supplied to this job.
+    variables = job.variables.to_dict()
+    product_id = variables.get("product_id")
+    order_number = variables.get("order_number")
+
+    # Identify the affected orders
+    affected_orders = orders[product_id]
+
+    #TODO: Check that Order Number Matches with products
+    if order_number not in affected_orders:
+        raise JobError(
+            error_code="PRODUCT_IDENTIFY_ORDERS-002",
+            message="Unable to find order number.",
+        )
+
+    return {
+        "affected_orders": affected_orders,
+    }
 
 async def identify_the_producer(job: ConnectedJobContext) -> dict[str, object]:
-    pass
+    # Read the process variables supplied to this job.
+    variables = job.variables.to_dict()
+    product_name = variables.get("product_name")
+
+   # Searches the products_dictionary to get the product ID
+    producer = None
+    try:
+        producer = products[product_name].producer
+
+    except Exception as e:
+        # Raises a job error if it was unable to find a product
+        raise JobError(
+            error_code="PRODUCER_IDENTIFY-001",
+            message="Unable to find the producer.",
+        )
+
+    return {
+        "producer_name": producer.name,
+        "producer_id": producer.id,
+        "producer_email": producer.email
+    }    
 
 async def record_outcome(job: ConnectedJobContext) -> dict[str, object]:
     pass
@@ -46,7 +161,37 @@ async def generate_traceability_report(job: ConnectedJobContext) -> dict[str, ob
 
 #region Send Tasks
 async def request_producer_information(job: ConnectedJobContext) -> dict[str, object]:
-    pass
+    # Read the process variables supplied to this job.
+    variables = job.variables.to_dict()
+    producer_name = variables.get("producer_name")
+    issue_id = variables.get("issue_id")
+    order_number = variables.get("order_number")
+
+    print(f"Request sent to producer {producer_name}")
+
+    # Publish the order number as both the correlation key and a message variable.
+    await job.client.publish_message(
+        data=MessagePublicationRequest(
+            name="producer-request-received",
+            # correlation_key=issue_id,
+            message_id=f"investigate_issue:{order_number}",
+            time_to_live=60_000,
+            variables=MessagePublicationRequestVariables.from_dict(
+                {
+                    "issue_id": issue_id,
+                    "order_number": order_number
+                }
+            ),
+        )
+    )
+
+    return {
+        "request_sent": True,
+        "first_timeout": True,
+    }
+
+
+
 
 async def send_producer_reminder(job: ConnectedJobContext,) -> dict[str, object]:
     pass

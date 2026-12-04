@@ -65,7 +65,7 @@ async def create_incident_record(job: ConnectedJobContext) -> dict[str, object]:
 
     # Creates an issue dictionary/Hash 
     issue = {
-        "issue_id": uuid.uuid4(),
+        "issue_id": str(uuid.uuid4()),
         "product_name": variables.get('product_name'),
         "issue_description": variables.get('issue_description'),
         "order_number": variables.get('order_number'),
@@ -75,7 +75,7 @@ async def create_incident_record(job: ConnectedJobContext) -> dict[str, object]:
     }
 
     # Appends the issue to the issues table
-    issues[issue["incident_id"]] = issue
+    issues[issue["issue_id"]] = issue
 
     # Returns issue back to the process
     return issue
@@ -170,7 +170,7 @@ async def submit_incident_form(job: ConnectedJobContext) -> dict[str, object]:
         data=MessagePublicationRequest(
             name="received-incident-form",
             # correlation_key=issue_id,
-            message_id=f"investigate_issue:{order_number}",
+            message_id=f"create_issue:{order_number}",
             time_to_live=60_000,
 
             # Include form submission details
@@ -205,12 +205,13 @@ async def request_producer_information(job: ConnectedJobContext) -> dict[str, ob
         data=MessagePublicationRequest(
             name="producer-request-received",
             # correlation_key=issue_id,
-            message_id=f"investigate_issue:{order_number}",
+            message_id=f"investigate_issue:{order_number}:{issue_id}",
             time_to_live=60_000,
             variables=MessagePublicationRequestVariables.from_dict(
                 {
                     "issue_id": issue_id,
-                    "order_number": order_number
+                    "order_number": order_number,
+                    "reminder": False
                 }
             ),
         )
@@ -224,18 +225,19 @@ async def request_producer_information(job: ConnectedJobContext) -> dict[str, ob
 async def submit_producer_findings(job: ConnectedJobContext) -> dict[str, object]:
     # Read the process variables supplied to this job.
     variables = job.variables.to_dict()
-    producer_name = variables.get("producer_name")
+    # producer_name = variables.get("producer_name")
     issue_id = variables.get("issue_id")
     order_number = variables.get("order_number")
-
-    print(f"Request sent to producer {producer_name}")
+    reminder = variables.get("reminder")
+    
+    print(f"Producer Findings Submitted - producer_issue_findings:{order_number}:{issue_id}:{reminder}")
 
     # Publish the order number as both the correlation key and a message variable.
     await job.client.publish_message(
         data=MessagePublicationRequest(
-            name="producer-request-received",
+            name="producer-findings",
             correlation_key=issue_id,
-            message_id=f"investigate_issue:{order_number}",
+            message_id=f"producer_issue_findings:{order_number}:{issue_id}:{reminder}",
             time_to_live=60_000,
             variables=MessagePublicationRequestVariables.from_dict(
                 {
@@ -245,8 +247,6 @@ async def submit_producer_findings(job: ConnectedJobContext) -> dict[str, object
             ),
         )
     )
-
-
 
 async def send_producer_reminder(job: ConnectedJobContext,) -> dict[str, object]:
     # Read the process variables supplied to this job.
@@ -262,12 +262,13 @@ async def send_producer_reminder(job: ConnectedJobContext,) -> dict[str, object]
         data=MessagePublicationRequest(
             name="producer-request-received",
             # correlation_key=issue_id,
-            message_id=f"investigate_issue:{order_number}",
+            message_id=f"investigate_issue_reminder:{order_number}:{issue_id}",
             time_to_live=60_000,
             variables=MessagePublicationRequestVariables.from_dict(
                 {
                     "issue_id": issue_id,
-                    "order_number": order_number
+                    "order_number": order_number,
+                    "reminder": True
                 }
             ),
         )

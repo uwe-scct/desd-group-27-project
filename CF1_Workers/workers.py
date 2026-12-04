@@ -2,8 +2,9 @@
 #   - Lawrence Griffin-Felton: 23035324
 #   - Joe Crebbin: 
 # Created Date: 02/12/2026
-# Last Updated: 02/12/2026
+# Last Updated: 04/12/2026
 
+#region Imports
 import asyncio
 import uuid
 
@@ -17,7 +18,15 @@ from camunda_orchestration_sdk import (
 )
 
 from dataclasses import dataclass
+#endregion
 
+#region Constants
+REMIND_PRODUCER = False
+FAIL_PRODUCER_FINDINGDS = False
+REMINDER_TIMER = 36
+#endregion
+
+#region Test Data
 @dataclass
 class Producer():
     id: str
@@ -31,7 +40,6 @@ class Product():
     producer: Producer
 
 
-#region Test Data
 # Producers
 producers = [
     Producer("P001", "Producer1", "Producer1@email.com"),
@@ -55,7 +63,6 @@ orders["P001"] = ["O1001", "O1004", "O1005", "O1006"] # Order Numbers
 orders["P002"] = ["O1002", "O1007"]
 orders["P003"] = ["O1003"]
 orders["P004"] = []
-
 #endregion
 
 #region Service Tasks
@@ -65,7 +72,7 @@ async def create_incident_record(job: ConnectedJobContext) -> dict[str, object]:
 
     # Creates an issue dictionary/Hash 
     issue = {
-        "issue_id": str(uuid.uuid4()),
+        "issue_id": variables.get('issue_id'),
         "product_name": variables.get('product_name'),
         "issue_description": variables.get('issue_description'),
         "order_number": variables.get('order_number'),
@@ -164,18 +171,20 @@ async def submit_incident_form(job: ConnectedJobContext) -> dict[str, object]:
     # Read the process variables supplied to this job.
     variables = job.variables.to_dict()
     order_number = variables.get('order_number')
+    issue_id = str(uuid.uuid4())
 
     # Publish the issue number as both the correlation key and a message variable.
     await job.client.publish_message(
         data=MessagePublicationRequest(
             name="received-incident-form",
             # correlation_key=issue_id,
-            message_id=f"create_issue:{order_number}",
+            message_id=f"create_issue:{order_number}:{issue_id}",
             time_to_live=60_000,
 
             # Include form submission details
             variables=MessagePublicationRequestVariables.from_dict(
                 {
+                    "issue_id": issue_id,
                     "product_name": variables.get('product_name'),
                     "issue_description": variables.get('issue_description'),
                     "order_number": order_number,
@@ -225,11 +234,18 @@ async def request_producer_information(job: ConnectedJobContext) -> dict[str, ob
 async def submit_producer_findings(job: ConnectedJobContext) -> dict[str, object]:
     # Read the process variables supplied to this job.
     variables = job.variables.to_dict()
-    # producer_name = variables.get("producer_name")
     issue_id = variables.get("issue_id")
     order_number = variables.get("order_number")
     reminder = variables.get("reminder")
+
+    # If Fail to send producer findings constant set true, then don't send message
+    if FAIL_PRODUCER_FINDINGDS:
+        return 0 
     
+    # If REMINDER_PRODUCER Constant is true then it sets program to sleep for REMINDER_TIME in order to allow the reminder message to send
+    if REMIND_PRODUCER:
+        await asyncio.sleep(REMINDER_TIMER)
+
     print(f"Producer Findings Submitted - producer_issue_findings:{order_number}:{issue_id}:{reminder}")
 
     # Publish the order number as both the correlation key and a message variable.

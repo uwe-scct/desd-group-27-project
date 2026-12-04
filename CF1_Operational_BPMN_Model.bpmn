@@ -8,8 +8,8 @@
     <bpmn:messageFlow id="Flow_0j3p3fd" sourceRef="Activity_0efrn9j" targetRef="producer-request-received" />
     <bpmn:messageFlow id="Flow_1ie8yhg" sourceRef="Activity_0t2ipir" targetRef="producer-request-received" />
     <bpmn:messageFlow id="Flow_1i1ki1q" sourceRef="Activity_0tnle8e" targetRef="Activity_0m75adm" />
-    <bpmn:messageFlow id="Flow_0b1edtg" sourceRef="Activity_0ipq5xg" targetRef="Event_06emss1" />
-    <bpmn:messageFlow id="Flow_1kb43dd" sourceRef="Activity_0wnkvlo" targetRef="Activity_0ebh2qm" />
+    <bpmn:messageFlow id="Flow_1rmitf5" sourceRef="Event_1lj31m0" targetRef="Event_06emss1" />
+    <bpmn:messageFlow id="Flow_0xak51p" sourceRef="Event_1xyslgb" targetRef="Activity_0ebh2qm" />
   </bpmn:collaboration>
   <bpmn:process id="CF1-BRFN-Incident" name="Food Quality Incident and Traceability" isExecutable="true">
     <bpmn:laneSet id="LaneSet_1lryv87">
@@ -262,6 +262,22 @@
     <bpmn:startEvent id="Event_0t8q3c6" name="Customer decides to report issue">
       <bpmn:outgoing>Flow_00s4zzb</bpmn:outgoing>
     </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_00s4zzb" sourceRef="Event_0t8q3c6" targetRef="Activity_0b05bow" />
+    <bpmn:sequenceFlow id="Flow_0o79zfm" sourceRef="Activity_0b05bow" targetRef="Event_1lj31m0" />
+    <bpmn:sequenceFlow id="Flow_1w5z18f" sourceRef="Activity_0m75adm" targetRef="Event_18ydayi" />
+    <bpmn:endEvent id="Event_18ydayi" name="Issue Resolved">
+      <bpmn:incoming>Flow_1w5z18f</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:receiveTask id="Activity_0m75adm" name="Receive Notification" messageRef="Message_3g1ll8n">
+      <bpmn:outgoing>Flow_1w5z18f</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:endEvent id="Event_1lj31m0" name="Submit Incident Form">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="submit-incident-form" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0o79zfm</bpmn:incoming>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_11dpseb" />
+    </bpmn:endEvent>
     <bpmn:userTask id="Activity_0b05bow" name="Complete Incident Form">
       <bpmn:extensionElements>
         <zeebe:userTask />
@@ -270,26 +286,6 @@
       <bpmn:incoming>Flow_00s4zzb</bpmn:incoming>
       <bpmn:outgoing>Flow_0o79zfm</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:sequenceFlow id="Flow_00s4zzb" sourceRef="Event_0t8q3c6" targetRef="Activity_0b05bow" />
-    <bpmn:sequenceFlow id="Flow_0o79zfm" sourceRef="Activity_0b05bow" targetRef="Activity_0ipq5xg" />
-    <bpmn:sequenceFlow id="Flow_0e4lhx3" sourceRef="Activity_0ipq5xg" targetRef="Event_1lj31m0" />
-    <bpmn:sequenceFlow id="Flow_1w5z18f" sourceRef="Activity_0m75adm" targetRef="Event_18ydayi" />
-    <bpmn:endEvent id="Event_18ydayi" name="Issue Resolved">
-      <bpmn:incoming>Flow_1w5z18f</bpmn:incoming>
-    </bpmn:endEvent>
-    <bpmn:receiveTask id="Activity_0m75adm" name="Receive Notification" messageRef="Message_3g1ll8n">
-      <bpmn:outgoing>Flow_1w5z18f</bpmn:outgoing>
-    </bpmn:receiveTask>
-    <bpmn:sendTask id="Activity_0ipq5xg" name="Submit Incident Form">
-      <bpmn:extensionElements>
-        <zeebe:taskDefinition type="submit-incident-form" retries="3" />
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_0o79zfm</bpmn:incoming>
-      <bpmn:outgoing>Flow_0e4lhx3</bpmn:outgoing>
-    </bpmn:sendTask>
-    <bpmn:endEvent id="Event_1lj31m0" name="Form Submitted">
-      <bpmn:incoming>Flow_0e4lhx3</bpmn:incoming>
-    </bpmn:endEvent>
   </bpmn:process>
   <bpmn:process id="CF1-Producer" isExecutable="true">
     <bpmn:sequenceFlow id="Flow_0w00u1a" sourceRef="producer-request-received" targetRef="Activity_0w1bbkp" />
@@ -297,22 +293,18 @@
       <bpmn:outgoing>Flow_0w00u1a</bpmn:outgoing>
       <bpmn:messageEventDefinition id="MessageEventDefinition_1dk31em" messageRef="Message_2tt0l3g" />
     </bpmn:startEvent>
-    <bpmn:sequenceFlow id="Flow_0cywqyf" sourceRef="Activity_0w1bbkp" targetRef="Activity_0wnkvlo" />
-    <bpmn:sendTask id="Activity_0wnkvlo" name="Submit Producer Findings">
+    <bpmn:endEvent id="Event_1xyslgb" name="Submit Producer Findings">
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="submit-producer-findings" retries="3" />
       </bpmn:extensionElements>
-      <bpmn:incoming>Flow_0cywqyf</bpmn:incoming>
-      <bpmn:outgoing>Flow_1kacre5</bpmn:outgoing>
-    </bpmn:sendTask>
-    <bpmn:sequenceFlow id="Flow_1kacre5" sourceRef="Activity_0wnkvlo" targetRef="Event_1xyslgb" />
+      <bpmn:incoming>Flow_01hz3zj</bpmn:incoming>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_199ivut" />
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_01hz3zj" sourceRef="Activity_0w1bbkp" targetRef="Event_1xyslgb" />
     <bpmn:manualTask id="Activity_0w1bbkp" name="Investigate Issue">
       <bpmn:incoming>Flow_0w00u1a</bpmn:incoming>
-      <bpmn:outgoing>Flow_0cywqyf</bpmn:outgoing>
+      <bpmn:outgoing>Flow_01hz3zj</bpmn:outgoing>
     </bpmn:manualTask>
-    <bpmn:endEvent id="Event_1xyslgb" name="Producer Findings Submitted">
-      <bpmn:incoming>Flow_1kacre5</bpmn:incoming>
-    </bpmn:endEvent>
   </bpmn:process>
   <bpmn:message id="Message_36di89d" name="received-incident-form" />
   <bpmn:message id="Message_3q0a59c" name="producer-findings">
@@ -552,9 +544,6 @@
           <dc:Bounds x="202" y="175" width="89" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_0prebes_di" bpmnElement="Activity_0b05bow">
-        <dc:Bounds x="325" y="110" width="100" height="80" />
-      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Event_18ydayi_di" bpmnElement="Event_18ydayi">
         <dc:Bounds x="2302" y="132" width="36" height="36" />
         <bpmndi:BPMNLabel>
@@ -564,26 +553,22 @@
       <bpmndi:BPMNShape id="Activity_0l50p38_di" bpmnElement="Activity_0m75adm">
         <dc:Bounds x="2050" y="110" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_1crgowc_di" bpmnElement="Activity_0ipq5xg">
-        <dc:Bounds x="476" y="110" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_1dsg5bj_di" bpmnElement="Event_1lj31m0">
-        <dc:Bounds x="632" y="132" width="36" height="36" />
+      <bpmndi:BPMNShape id="Event_18pby3v_di" bpmnElement="Event_1lj31m0">
+        <dc:Bounds x="532" y="132" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="610" y="108" width="79" height="14" />
+          <dc:Bounds x="512" y="94.5" width="76" height="27" />
         </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0prebes_di" bpmnElement="Activity_0b05bow">
+        <dc:Bounds x="350" y="110" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_00s4zzb_di" bpmnElement="Flow_00s4zzb">
         <di:waypoint x="263" y="150" />
-        <di:waypoint x="325" y="150" />
+        <di:waypoint x="350" y="150" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_0o79zfm_di" bpmnElement="Flow_0o79zfm">
-        <di:waypoint x="425" y="150" />
-        <di:waypoint x="476" y="150" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0e4lhx3_di" bpmnElement="Flow_0e4lhx3">
-        <di:waypoint x="576" y="150" />
-        <di:waypoint x="632" y="150" />
+        <di:waypoint x="450" y="150" />
+        <di:waypoint x="532" y="150" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_1w5z18f_di" bpmnElement="Flow_1w5z18f">
         <di:waypoint x="2150" y="150" />
@@ -599,29 +584,22 @@
           <dc:Bounds x="1118" y="843" width="84" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_1yet8j6_di" bpmnElement="Activity_0wnkvlo">
-        <dc:Bounds x="1360" y="778" width="100" height="80" />
+      <bpmndi:BPMNShape id="Event_1a07r46_di" bpmnElement="Event_1xyslgb">
+        <dc:Bounds x="1400" y="800" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1377" y="843" width="82" height="27" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_0yf24rz_di" bpmnElement="Activity_0w1bbkp">
-        <dc:Bounds x="1220" y="778" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_0u44w42_di" bpmnElement="Event_1xyslgb">
-        <dc:Bounds x="1502" y="800" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="1475" y="843" width="90" height="27" />
-        </bpmndi:BPMNLabel>
+        <dc:Bounds x="1240" y="778" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_0w00u1a_di" bpmnElement="Flow_0w00u1a">
         <di:waypoint x="1178" y="818" />
-        <di:waypoint x="1220" y="818" />
+        <di:waypoint x="1240" y="818" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0cywqyf_di" bpmnElement="Flow_0cywqyf">
-        <di:waypoint x="1320" y="818" />
-        <di:waypoint x="1360" y="818" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_1kacre5_di" bpmnElement="Flow_1kacre5">
-        <di:waypoint x="1460" y="818" />
-        <di:waypoint x="1502" y="818" />
+      <bpmndi:BPMNEdge id="Flow_01hz3zj_di" bpmnElement="Flow_01hz3zj">
+        <di:waypoint x="1340" y="818" />
+        <di:waypoint x="1400" y="818" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DataOutputAssociation_1i11msk_di" bpmnElement="DataOutputAssociation_1i11msk">
         <di:waypoint x="1916" y="363" />
@@ -642,15 +620,15 @@
         <di:waypoint x="2103" y="362" />
         <di:waypoint x="2103" y="190" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0b1edtg_di" bpmnElement="Flow_0b1edtg">
-        <di:waypoint x="526" y="190" />
-        <di:waypoint x="526" y="336" />
-        <di:waypoint x="649" y="336" />
+      <bpmndi:BPMNEdge id="Flow_1rmitf5_di" bpmnElement="Flow_1rmitf5">
+        <di:waypoint x="549" y="168" />
+        <di:waypoint x="549" y="325" />
+        <di:waypoint x="649" y="325" />
         <di:waypoint x="649" y="482" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_1kb43dd_di" bpmnElement="Flow_1kb43dd">
-        <di:waypoint x="1410" y="778" />
-        <di:waypoint x="1410" y="540" />
+      <bpmndi:BPMNEdge id="Flow_0xak51p_di" bpmnElement="Flow_0xak51p">
+        <di:waypoint x="1418" y="800" />
+        <di:waypoint x="1418" y="540" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

@@ -160,6 +160,37 @@ async def generate_traceability_report(job: ConnectedJobContext) -> dict[str, ob
 #endregion
 
 #region Send Tasks
+async def submit_incident_form(job: ConnectedJobContext) -> dict[str, object]:
+    # Read the process variables supplied to this job.
+    variables = job.variables.to_dict()
+    order_number = variables.get('order_number')
+
+    # Publish the issue number as both the correlation key and a message variable.
+    await job.client.publish_message(
+        data=MessagePublicationRequest(
+            name="received-incident-form",
+            # correlation_key=issue_id,
+            message_id=f"investigate_issue:{order_number}",
+            time_to_live=60_000,
+
+            # Include form submission details
+            variables=MessagePublicationRequestVariables.from_dict(
+                {
+                    "product_name": variables.get('product_name'),
+                    "issue_description": variables.get('issue_description'),
+                    "order_number": order_number,
+                    "customer_contact_email": variables.get('customer_contact_email'),
+                }
+            ),
+        )
+    )
+
+    return {
+        "request_sent": True,
+        "first_timeout": True,
+    }
+
+
 async def request_producer_information(job: ConnectedJobContext) -> dict[str, object]:
     # Read the process variables supplied to this job.
     variables = job.variables.to_dict()
@@ -190,11 +221,62 @@ async def request_producer_information(job: ConnectedJobContext) -> dict[str, ob
         "first_timeout": True,
     }
 
+async def submit_producer_findings(job: ConnectedJobContext) -> dict[str, object]:
+    # Read the process variables supplied to this job.
+    variables = job.variables.to_dict()
+    producer_name = variables.get("producer_name")
+    issue_id = variables.get("issue_id")
+    order_number = variables.get("order_number")
+
+    print(f"Request sent to producer {producer_name}")
+
+    # Publish the order number as both the correlation key and a message variable.
+    await job.client.publish_message(
+        data=MessagePublicationRequest(
+            name="producer-request-received",
+            correlation_key=issue_id,
+            message_id=f"investigate_issue:{order_number}",
+            time_to_live=60_000,
+            variables=MessagePublicationRequestVariables.from_dict(
+                {
+                    "issue_id": issue_id,
+                    "order_number": order_number
+                }
+            ),
+        )
+    )
 
 
 
 async def send_producer_reminder(job: ConnectedJobContext,) -> dict[str, object]:
-    pass
+    # Read the process variables supplied to this job.
+    variables = job.variables.to_dict()
+    producer_name = variables.get("producer_name")
+    issue_id = variables.get("issue_id")
+    order_number = variables.get("order_number")
+
+    print(f"Reminder request sent to producer {producer_name}")
+
+    # Publish the order number as both the correlation key and a message variable.
+    await job.client.publish_message(
+        data=MessagePublicationRequest(
+            name="producer-request-received",
+            # correlation_key=issue_id,
+            message_id=f"investigate_issue:{order_number}",
+            time_to_live=60_000,
+            variables=MessagePublicationRequestVariables.from_dict(
+                {
+                    "issue_id": issue_id,
+                    "order_number": order_number
+                }
+            ),
+        )
+    )
+
+    return {
+        "reminder_request_sent": True,
+        "first_timeout": False,
+    }
 
 
 async def notify_producer(job: ConnectedJobContext,) -> dict[str, object]:
@@ -204,10 +286,11 @@ async def notify_producer(job: ConnectedJobContext,) -> dict[str, object]:
 
 #region Register Workers
 def register_workers(client: CamundaAsyncClient) -> None:
+    # Service Workers
     client.create_job_worker(
         config=WorkerConfig(
             # Match the job type configured on the BPMN service task.
-            job_type="create-incident-record", # job_type="ProcessPayment",
+            job_type="create-incident-record",
             job_timeout_milliseconds=30_000,
             max_concurrent_jobs=5,
             worker_name="Create-IncidentRecord",
@@ -216,5 +299,93 @@ def register_workers(client: CamundaAsyncClient) -> None:
         callback=create_incident_record,
         execution_strategy="async",
     ),
+    client.create_job_worker(
+        config=WorkerConfig(
+            # Match the job type configured on the BPMN service task.
+            job_type="identify-the-product",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="Identify-Product",
+        ),
+        # Run this callback each time the worker receives a payment job.
+        callback=identify_product,
+        execution_strategy="async",
+    ),
+    client.create_job_worker(
+        config=WorkerConfig(
+            # Match the job type configured on the BPMN service task.
+            job_type="identify-affected-orders",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="Identify-Affected-Orders",
+        ),
+        # Run this callback each time the worker receives a payment job.
+        callback=identify_affected_orders,
+        execution_strategy="async",
+    ),
+    client.create_job_worker(
+        config=WorkerConfig(
+            # Match the job type configured on the BPMN service task.
+            job_type="identify-the-producer",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="Identify-Producer",
+        ),
+        # Run this callback each time the worker receives a payment job.
+        callback=identify_the_producer,
+        execution_strategy="async",
+    ),
+
+    # Send Task Workers
+    client.create_job_worker(
+        config=WorkerConfig(
+            # Match the job type configured on the BPMN service task.
+            job_type="submit-incident-form",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="Submit-Incident-Form",
+        ),
+        # Run this callback each time the worker receives a payment job.
+        callback=submit_incident_form,
+        execution_strategy="async",
+    ),
+    client.create_job_worker(
+        config=WorkerConfig(
+            # Match the job type configured on the BPMN service task.
+            job_type="request-producer-information",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="Request-Producer-Information",
+        ),
+        # Run this callback each time the worker receives a payment job.
+        callback=request_producer_information,
+        execution_strategy="async",
+    ),
+    client.create_job_worker(
+        config=WorkerConfig(
+            # Match the job type configured on the BPMN service task.
+            job_type="submit-producer-findings",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="Submit-Producer-Findings",
+        ),
+        # Run this callback each time the worker receives a payment job.
+        callback=submit_producer_findings,
+        execution_strategy="async",
+    ),
+    client.create_job_worker(
+        config=WorkerConfig(
+            # Match the job type configured on the BPMN service task.
+            job_type="send-producer-reminder",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="Send-Producer-Reminder",
+        ),
+        # Run this callback each time the worker receives a payment job.
+        callback=send_producer_reminder,
+        execution_strategy="async",
+    ),
+
+
 
 #endregion

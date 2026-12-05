@@ -4,7 +4,6 @@
 # Created Date: 02/12/2026
 # Last Updated: 04/12/2026
 
-#region Imports
 import asyncio
 import uuid
 
@@ -67,95 +66,19 @@ orders["P004"] = []
 
 #region Service Tasks
 async def create_incident_record(job: ConnectedJobContext) -> dict[str, object]:
-    # Read the process variables supplied to this job.
-    variables = job.variables.to_dict()
-
-    # Creates an issue dictionary/Hash 
-    issue = {
-        "issue_id": variables.get('issue_id'),
-        "product_name": variables.get('product_name'),
-        "issue_description": variables.get('issue_description'),
-        "order_number": variables.get('order_number'),
-        "customer_contact_email": variables.get('customer_contact_email'),
-        "issue_severity": False,
-        "incident_status": None
-    }
-
-    # Appends the issue to the issues table
-    issues[issue["issue_id"]] = issue
-
-    # Returns issue back to the process
-    return issue
+    pass
     
 async def identify_product(job: ConnectedJobContext) -> dict[str, object]:
-    # Read the process variables supplied to this job.
-    variables = job.variables.to_dict()
-
-    # Gets the product name
-    product_name = variables.get('product_name')
-
-    # Searches the products_dictionary to get the product ID
-    product_id = None
-    try:
-        product_id = products[product_name].id
-
-    except Exception as e:
-        # Raises a job error if it was unable to find a product
-        raise JobError(
-            error_code="PRODUCT_IDENTIFY-001",
-            message="Unable to find product.",
-        )
-
-    # Returns product ID
-    return {
-        "product_id": product_id
-    }
-    
+    pass
 
 async def identify_affected_orders(job: ConnectedJobContext) -> dict[str, object]:
-    # Read the process variables supplied to this job.
-    variables = job.variables.to_dict()
-    product_id = variables.get("product_id")
-    order_number = variables.get("order_number")
-
-    # Identify the affected orders
-    affected_orders = orders[product_id]
-
-    #TODO: Check that Order Number Matches with products
-    if order_number not in affected_orders:
-        raise JobError(
-            error_code="PRODUCT_IDENTIFY_ORDERS-002",
-            message="Unable to find order number.",
-        )
-
-    return {
-        "affected_orders": affected_orders,
-    }
+    pass
 
 async def identify_the_producer(job: ConnectedJobContext) -> dict[str, object]:
-    # Read the process variables supplied to this job.
-    variables = job.variables.to_dict()
-    product_name = variables.get("product_name")
-
-   # Searches the products_dictionary to get the product ID
-    producer = None
-    try:
-        producer = products[product_name].producer
-
-    except Exception as e:
-        # Raises a job error if it was unable to find a product
-        raise JobError(
-            error_code="PRODUCER_IDENTIFY-001",
-            message="Unable to find the producer.",
-        )
-
-    return {
-        "producer_name": producer.name,
-        "producer_id": producer.id,
-        "producer_email": producer.email
-    }    
+    pass
 
 async def record_outcome(job: ConnectedJobContext) -> dict[str, object]:
+    
     pass
 
 async def raise_incident(job: ConnectedJobContext) -> dict[str, object]:
@@ -167,133 +90,11 @@ async def generate_traceability_report(job: ConnectedJobContext) -> dict[str, ob
 #endregion
 
 #region Send Tasks
-async def submit_incident_form(job: ConnectedJobContext) -> dict[str, object]:
-    # Read the process variables supplied to this job.
-    variables = job.variables.to_dict()
-    order_number = variables.get('order_number')
-    issue_id = str(uuid.uuid4())
-
-    # Publish the issue number as both the correlation key and a message variable.
-    await job.client.publish_message(
-        data=MessagePublicationRequest(
-            name="received-incident-form",
-            # correlation_key=issue_id,
-            message_id=f"create_issue:{order_number}:{issue_id}",
-            time_to_live=60_000,
-
-            # Include form submission details
-            variables=MessagePublicationRequestVariables.from_dict(
-                {
-                    "issue_id": issue_id,
-                    "product_name": variables.get('product_name'),
-                    "issue_description": variables.get('issue_description'),
-                    "order_number": order_number,
-                    "customer_contact_email": variables.get('customer_contact_email'),
-                }
-            ),
-        )
-    )
-
-    return {
-        "request_sent": True,
-        "first_timeout": True,
-    }
-
-
 async def request_producer_information(job: ConnectedJobContext) -> dict[str, object]:
-    # Read the process variables supplied to this job.
-    variables = job.variables.to_dict()
-    producer_name = variables.get("producer_name")
-    issue_id = variables.get("issue_id")
-    order_number = variables.get("order_number")
-
-    print(f"Request sent to producer {producer_name}")
-
-    # Publish the order number as both the correlation key and a message variable.
-    await job.client.publish_message(
-        data=MessagePublicationRequest(
-            name="producer-request-received",
-            # correlation_key=issue_id,
-            message_id=f"investigate_issue:{order_number}:{issue_id}",
-            time_to_live=60_000,
-            variables=MessagePublicationRequestVariables.from_dict(
-                {
-                    "issue_id": issue_id,
-                    "order_number": order_number,
-                    "reminder": False
-                }
-            ),
-        )
-    )
-
-    return {
-        "request_sent": True,
-        "first_timeout": True,
-    }
-
-async def submit_producer_findings(job: ConnectedJobContext) -> dict[str, object]:
-    # Read the process variables supplied to this job.
-    variables = job.variables.to_dict()
-    issue_id = variables.get("issue_id")
-    order_number = variables.get("order_number")
-    reminder = variables.get("reminder")
-
-    # If Fail to send producer findings constant set true, then don't send message
-    if FAIL_PRODUCER_FINDINGDS:
-        return 0 
-    
-    # If REMINDER_PRODUCER Constant is true then it sets program to sleep for REMINDER_TIME in order to allow the reminder message to send
-    if REMIND_PRODUCER:
-        await asyncio.sleep(REMINDER_TIMER)
-
-    print(f"Producer Findings Submitted - producer_issue_findings:{order_number}:{issue_id}:{reminder}")
-
-    # Publish the order number as both the correlation key and a message variable.
-    await job.client.publish_message(
-        data=MessagePublicationRequest(
-            name="producer-findings",
-            correlation_key=issue_id,
-            message_id=f"producer_issue_findings:{order_number}:{issue_id}:{reminder}",
-            time_to_live=60_000,
-            variables=MessagePublicationRequestVariables.from_dict(
-                {
-                    "issue_id": issue_id,
-                    "order_number": order_number
-                }
-            ),
-        )
-    )
+    pass
 
 async def send_producer_reminder(job: ConnectedJobContext,) -> dict[str, object]:
-    # Read the process variables supplied to this job.
-    variables = job.variables.to_dict()
-    producer_name = variables.get("producer_name")
-    issue_id = variables.get("issue_id")
-    order_number = variables.get("order_number")
-
-    print(f"Reminder request sent to producer {producer_name}")
-
-    # Publish the order number as both the correlation key and a message variable.
-    await job.client.publish_message(
-        data=MessagePublicationRequest(
-            name="producer-request-received",
-            # correlation_key=issue_id,
-            message_id=f"investigate_issue_reminder:{order_number}:{issue_id}",
-            time_to_live=60_000,
-            variables=MessagePublicationRequestVariables.from_dict(
-                {
-                    "issue_id": issue_id,
-                    "order_number": order_number,
-                    "reminder": True
-                }
-            ),
-        )
-    )
-
-    return {
-        "reminder_request_sent": True,
-        "first_timeout": False,
-    }
+    pass
 
 
 async def notify_producer(job: ConnectedJobContext,) -> dict[str, object]:
@@ -303,11 +104,10 @@ async def notify_producer(job: ConnectedJobContext,) -> dict[str, object]:
 
 #region Register Workers
 def register_workers(client: CamundaAsyncClient) -> None:
-    # Service Workers
     client.create_job_worker(
         config=WorkerConfig(
             # Match the job type configured on the BPMN service task.
-            job_type="create-incident-record",
+            job_type="create-incident-record", # job_type="ProcessPayment",
             job_timeout_milliseconds=30_000,
             max_concurrent_jobs=5,
             worker_name="Create-IncidentRecord",

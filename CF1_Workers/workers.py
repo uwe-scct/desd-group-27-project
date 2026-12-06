@@ -6,6 +6,7 @@
 
 #region Imports
 import asyncio
+import json
 import uuid
 
 from camunda_orchestration_sdk import (
@@ -17,7 +18,7 @@ from camunda_orchestration_sdk import (
     WorkerConfig,
 )
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 #endregion
 
@@ -25,6 +26,7 @@ from datetime import datetime, timezone
 REMIND_PRODUCER = False
 FAIL_PRODUCER_FINDINGDS = False
 REMINDER_TIMER = 36
+ARCHIVE_FILE = "incident_archive.jsonl"
 #endregion
 
 #region Test Data
@@ -211,6 +213,21 @@ async def record_outcome(job: ConnectedJobContext) -> dict[str, object]:
         "outcome_reason": outcome.reason,
         "outcome_recorded_at": outcome.recorded_at,
     }
+async def archive_incident(job: ConnectedJobContext) -> dict[str, object]:
+    variables = job.variables.to_dict()
+    issue_id = variables.get("issue_id")
+
+    outcome = outcomes.get(issue_id)
+    if outcome is None:
+        raise JobError(
+            error_code="ARCHIVE_INCIDENT-001",
+            message="No recorded outcome found for this incident.",
+        )
+
+    with open(ARCHIVE_FILE, "a", encoding="utf-8") as f:
+        f.write(json.dumps(asdict(outcome)) + "\n")
+
+    return {"archived": True}
 
 async def raise_incident(job: ConnectedJobContext) -> dict[str, object]:
     pass
@@ -406,7 +423,31 @@ def register_workers(client: CamundaAsyncClient) -> None:
         callback=identify_the_producer,
         execution_strategy="async",
     ),
-
+    client.create_job_worker(
+        config=WorkerConfig(
+            # Match the job type configured on the BPMN service task.
+            job_type="record-outcome",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="Record-Outcome",
+        ),
+        # Run this callback each time the worker receives a record outcome job.
+        callback=record_outcome,
+        execution_strategy="async",
+    ),
+    client.create_job_worker(
+        config=WorkerConfig(
+            # Match the job type configured on the BPMN service task.
+            job_type="create_archive",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="Archive-Incident",
+        ),
+        # Run this callback each time the worker receives an archive job.
+        callback=archive_incident,
+        execution_strategy="async",
+    ),
+ 
     # Send Task Workers
     client.create_job_worker(
         config=WorkerConfig(
@@ -456,7 +497,7 @@ def register_workers(client: CamundaAsyncClient) -> None:
         callback=send_producer_reminder,
         execution_strategy="async",
     ),
-
-
-
+ 
+ 
+ 
 #endregion

@@ -230,7 +230,23 @@ async def archive_incident(job: ConnectedJobContext) -> dict[str, object]:
     return {"archived": True}
 
 async def raise_incident(job: ConnectedJobContext) -> dict[str, object]:
-    pass
+    # Read the process variables supplied to this job.
+    variables = job.variables.to_dict()
+    issue_id = variables.get("issue_id")
+    raised_at = datetime.now(timezone.utc).isoformat()
+
+    # Mark the incident record as raised so it can be picked up for action
+    if issue_id in issues:
+        issues[issue_id]["incident_status"] = "raised"
+        issues[issue_id]["raised_at"] = raised_at
+
+    print(f"Incident raised for issue {issue_id} (product: {variables.get('product_name')}, order: {variables.get('order_number')})")
+
+    # Flag returned to the process so later tasks and gateways can check it
+    return {
+        "incident_raised": True,
+        "incident_raised_at": raised_at,
+    }
 
 async def generate_traceability_report(job: ConnectedJobContext) -> dict[str, object]:
     pass
@@ -532,7 +548,19 @@ def register_workers(client: CamundaAsyncClient) -> None:
         # Run this callback each time the worker receives a notify submitter job
         callback=notify_submitter,
         execution_strategy="async",
-    )
+    ),
+    client.create_job_worker(
+        config=WorkerConfig(
+            # Match the job type configured on the BPMN service task.
+            job_type="raise-incident",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="Raise-Incident",
+        ),
+        # Run this callback each time the worker receives a raise incident job.
+        callback=raise_incident,
+        execution_strategy="async",
+    ),
  
  
  

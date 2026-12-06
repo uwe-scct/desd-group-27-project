@@ -268,6 +268,7 @@ async def submit_incident_form(job: ConnectedJobContext) -> dict[str, object]:
     return {
         "request_sent": True,
         "first_timeout": True,
+        'issue_id': issue_id, #added issue id variable to customer process
     }
 
 
@@ -366,9 +367,32 @@ async def send_producer_reminder(job: ConnectedJobContext,) -> dict[str, object]
         "first_timeout": False,
     }
 
+async def notify_submitter(job: ConnectedJobContext) -> dict[str, object]:
+    variables = job.variables.to_dict()
+    issue_id = variables.get("issue_id")
+    order_number = variables.get("order_number")
+    customer_email = variables.get("customer_contact_email")
 
-async def notify_producer(job: ConnectedJobContext,) -> dict[str, object]:
-    pass
+    print(f"Notification sent to submitter {customer_email}")
+
+    await job.client.publish_message(
+        data=MessagePublicationRequest(
+            name="submitter-notified",
+            correlation_key=issue_id,
+            message_id=f"notify_submitter:{order_number}:{issue_id}",
+            time_to_live=60_000,
+            variables=MessagePublicationRequestVariables.from_dict(
+                {
+                    "issue_id": issue_id,
+                    "order_number": order_number,
+                    "outcome_type": variables.get("outcome_type"),
+                    "outcome_reason": variables.get("outcome_reason"),
+                }
+            ),
+        )
+    )
+
+    return {"submitter_notified": True}
 
 #endregion
 
@@ -497,6 +521,18 @@ def register_workers(client: CamundaAsyncClient) -> None:
         callback=send_producer_reminder,
         execution_strategy="async",
     ),
+    client.create_job_worker(
+        config=WorkerConfig(
+            # Match the job type configured on the BPMN service task.
+            job_type="notify-submiter",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="Notify-Submitter",
+        ),
+        # Run this callback each time the worker receives a notify submitter job
+        callback=notify_submitter,
+        execution_strategy="async",
+    )
  
  
  

@@ -350,7 +350,7 @@ async def initiate_recall_product_process(job: ConnectedJobContext) -> dict[str,
     # Passes all variables to CF2 model
     await job.client.publish_message(
         data=MessagePublicationRequest(
-            name="Message_002lskg",
+            name="iniate_product_recall",
             message_id=f"initiate_recall_product_process:{issue_id}",
             time_to_live=60_000,
             variables=MessagePublicationRequestVariables.from_dict(variables),

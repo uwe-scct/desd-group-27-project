@@ -1,0 +1,39 @@
+{
+  "0012": {
+    "incidentId": "0012",
+    "productName": "Raw Honey",
+    "producerId": "P001",
+    "issueType": "allergen",
+    "severity": "low",
+    "productSuspended": false,
+    "affectedCustomers": [
+      "C001",
+      "C002",
+      "C003"
+    ],
+    "affectedOrders": [
+      "ORD-1001",
+      "ORD-1002",
+      "ORD-1006"
+    ],
+    "notificationResults": [
+      {
+        "customerId": "C001",
+        "outcome": null
+      },
+      {
+        "customerId": "C002",
+        "outcome": null
+      },
+      {
+        "customerId": "C003",
+        "outcome": null
+      }
+    ],
+    "producerOutcome": null,
+    "reviewDecision": "close",
+    "reviewerName": "Lewis",
+    "reviewNotes": "All done",
+    "closedAt": "2026-12-07T11:50:18.447846+00:00"
+  }
+}

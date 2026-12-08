@@ -1,6 +1,6 @@
 # Authors:
-#   - Lewis
-#   - Sunil
+#   - Lewis McManus
+#   - Sunil Patel
 # Created Date: 02/12/2026
 # Last Updated: 08/12/2026
 

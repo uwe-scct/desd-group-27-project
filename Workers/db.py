@@ -1,23 +1,17 @@
-"""
-Shared SQLite database for the CF1 and CF2 workers.
 
-One file (brfn.db, next to this module unless BRFN_DB_PATH is set) holds the
-reference data (producers, products, orders) and every store that used to be a
-JSON file or an in-memory dict:
+# Shared SQLite database for the CF1 and CF2 workers.
 
-    CF1: incidents, outcomes, incident_archive, traceability_reports
-    CF2: products (catalogue status), notification_records, recall_records
+# One file (brfn.db, next to this module unless BRFN_DB_PATH is set) holds the
+# reference data (producers, products, orders):
+#     CF1: incidents, outcomes, incident_archive, traceability_reports
+#     CF2: products (catalogue status), notification_records, recall_records
 
-Both worker files import this module, so they must run on the same machine and
-see the same database file. SQLite is in the Python standard library, so there
-is nothing to install. Every write is an upsert keyed on the incident (or the
-order, product and so on), so a Camunda job that is retried does not create
-duplicate rows.
+# Both worker files import this module, so they must run on the same machine and
+# see the same database file.
 
-The functions are plain blocking calls. Each one opens its own short-lived
-connection and finishes in well under a millisecond on a local disk, which is
-fine for the handful of jobs these workers run at once.
-"""
+# The functions are plain blocking calls. Each one opens its own short-lived
+# connection and finishes in well under a millisecond on a local disk
+
 
 import json
 import os
@@ -134,7 +128,7 @@ CREATE TABLE IF NOT EXISTS recall_records (
 );
 """
 
-# ---- Seed data ---------------------------------------------------------------
+# Data seeding
 # Loaded only into empty tables. The producers, products and order numbers are the
 # CF1 test data. The customers and emails are placeholders so that CF2 has someone
 # to notify; replace them by importing your real orders (migrate_json_to_db.py).
@@ -162,8 +156,6 @@ SEED_ORDERS = [
     ("O1007", "C006", "customer6@example.com", "Apple", "prod-001"),
 ]
 
-
-# ---- Connection handling -----------------------------------------------------
 
 _ready = False
 
@@ -227,9 +219,6 @@ def connect():
 
 def _json_list(text: str | None) -> list:
     return json.loads(text) if text else []
-
-
-# ---- Reference data: producers, products, orders -----------------------------
 
 def get_product_by_name(name) -> dict | None:
     """Return the product with its producer details, or None if it is not listed."""
@@ -346,8 +335,7 @@ def suspend_product(product_name: str, producer_id: str, incident_id: str, suspe
             )
 
 
-# ---- CF1: incidents, outcomes, archive, traceability reports -----------------
-
+# CF1
 _INCIDENT_FIELDS = {
     "product_name",
     "issue_description",
@@ -509,7 +497,7 @@ def get_traceability_report(issue_id: str) -> dict | None:
     return json.loads(row["report"]) if row else None
 
 
-# ---- CF2: notification records and recall records ----------------------------
+# CF2
 
 def save_notification_records(records: list[dict]) -> None:
     """Save one row per stakeholder. Running the same incident again replaces its rows."""

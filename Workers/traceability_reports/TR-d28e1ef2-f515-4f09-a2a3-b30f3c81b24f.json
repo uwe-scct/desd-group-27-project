@@ -1,0 +1,39 @@
+{
+  "report_id": "TR-d28e1ef2-f515-4f09-a2a3-b30f3c81b24f",
+  "issue_id": "d28e1ef2-f515-4f09-a2a3-b30f3c81b24f",
+  "generated_at": "2026-12-07T13:56:34.982685+00:00",
+  "issue_description": "pizza bad",
+  "severity": "2",
+  "risk_confirmed": true,
+  "incident_raised_at": "2026-12-07T13:56:34.899280+00:00",
+  "product_id": "P001",
+  "product_name": "Pizza",
+  "producer_id": "P001",
+  "producer_name": "Producer1",
+  "producer_email": "Producer1@email.com",
+  "reported_order_number": "O1001",
+  "affected_orders": [
+    "O1001",
+    "O1004",
+    "O1005",
+    "O1006"
+  ],
+  "related_products": [
+    {
+      "product_id": "P002",
+      "product_name": "Apple",
+      "orders": [
+        "O1002",
+        "O1007"
+      ]
+    },
+    {
+      "product_id": "P003",
+      "product_name": "Cake",
+      "orders": [
+        "O1003"
+      ]
+    }
+  ],
+  "customer_contact_email": "joecrebbin05@gmail.com"
+}

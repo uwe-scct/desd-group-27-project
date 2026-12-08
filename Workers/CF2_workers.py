@@ -1,12 +1,11 @@
-"""
-Job workers for the BRFN incident process (Use Case 3, second half).
+# Authors:
+#   - Lewis
+#   - Sunil
+# Created Date: 02/12/2026
+# Last Updated: 08/12/2026
 
-Each worker handles one job type. The job type string in _register() must match
-the "Job type" on the matching BPMN element EXACTLY.
 
-All ten workers are now written.
-"""
-
+#region imports
 from datetime import datetime, timezone
 
 from camunda_orchestration_sdk import (
@@ -19,8 +18,10 @@ from camunda_orchestration_sdk import (
 )
 
 import db
+#endregion
 
-# ---- Message names: MUST match the message names set in Modeler -------------
+#region Message names
+# MUST match the message names set in Modeler 
 MSG_CUSTOMER_NOTIFICATION = "customer_notification_lm"  # Customer pool start event
 MSG_PRODUCER_NOTIFICATION = "producer_notification_lm"  # Producer pool start event
 MSG_CUSTOMER_CONFIRMATION = "customer_confirmation_lm"  # catch events, customer subprocess
@@ -32,7 +33,7 @@ MESSAGE_TTL_MS = 60_000
 # in the shared SQLite database (see db.py).
 
 
-# ---- Helpers ----------------------------------------------------------------
+#region Helpers 
 
 def _require(variables: dict, *names: str) -> dict[str, str]:
     """Return the named variables as stripped strings, or raise ValueError."""
@@ -72,8 +73,10 @@ async def _publish(
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
+#endregion
 
-# ---- BRFN pool: service tasks -----------------------------------------------
+#region service tasks
+#  BRFN pool: service tasks 
 
 async def suspend_product(job: ConnectedJobContext) -> dict[str, object]:
     """Job type: suspend-product. Element: Temporarily Suspend Product From Sale.
@@ -194,8 +197,10 @@ async def update_recall_record(job: ConnectedJobContext) -> dict[str, object]:
     job.log.info(f"Recall record saved for {incident_id}")
     return {"recallRecordSaved": True}
 
+#endregion
 
-# ---- BRFN pool: send tasks (each has a Notification Error boundary) ----------
+#region Send Tasks
+#  BRFN pool: send tasks (each has a Notification Error boundary) 
 
 async def send_customer_notification(job: ConnectedJobContext) -> dict[str, object]:
     """Job type: send-customer-notification. Element: Send Customer Notification.
@@ -249,8 +254,10 @@ async def send_producer_notification(job: ConnectedJobContext) -> dict[str, obje
     )
     return {"notificationSentAt": _now()}
 
+#endregion
 
-# ---- BRFN pool: "Call User as Alternative" message throw events --------------
+#region Call Tasks 
+#  BRFN pool: "Call User as Alternative" message throw events 
 # The call uses a DIFFERENT correlation key from the notification. A message is
 # not correlated to a start event while an instance created with the same key is
 # still running, so reusing the key would block the call.
@@ -295,8 +302,10 @@ async def call_producer(job: ConnectedJobContext) -> dict[str, object]:
     )
     return {"calledAt": _now()}
 
+#endregion
 
-# ---- External pools: message end events --------------------------------------
+#region External Pools
+#  External pools: message end events 
 # These publish with the PLAIN key (no "-call"), because that is the key the
 # confirmation catch events in the subprocesses are waiting on.
 
@@ -356,3 +365,5 @@ def register_workers(client: CamundaAsyncClient) -> None:
     _register(client, "call-producer", call_producer)
     _register(client, "confirm-disposal", confirm_disposal)
     _register(client, "confirm-cancellation", confirm_cancellation)
+
+#endregion

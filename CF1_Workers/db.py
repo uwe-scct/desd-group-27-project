@@ -140,26 +140,26 @@ CREATE TABLE IF NOT EXISTS recall_records (
 # to notify; replace them by importing your real orders (migrate_json_to_db.py).
 
 SEED_PRODUCERS = [
-    ("P001", "Producer1", "Producer1@email.com"),
-    ("P002", "Producer2", "Producer2@email.com"),
+    ("prod-001", "Producer1", "Producer1@email.com"),
+    ("prod-002", "Producer2", "Producer2@email.com"),
 ]
 
 SEED_PRODUCTS = [
-    ("P001", "Pizza", "P001"),
-    ("P002", "Apple", "P001"),
-    ("P003", "Cake", "P001"),
-    ("P004", "Chicken", "P002"),
+    ("P001", "Pizza", "prod-001"),
+    ("P002", "Apple", "prod-001"),
+    ("P003", "Cake", "prod-001"),
+    ("P004", "Chicken", "prod-002"),
 ]
 
 # order_id, customer_id, contact_email, product name, producer id
 SEED_ORDERS = [
-    ("O1001", "C001", "customer1@example.com", "Pizza", "P001"),
-    ("O1002", "C002", "customer2@example.com", "Apple", "P001"),
-    ("O1003", "C003", "customer3@example.com", "Cake", "P001"),
-    ("O1004", "C001", "customer1@example.com", "Pizza", "P001"),  # repeat customer
-    ("O1005", "C004", "customer4@example.com", "Pizza", "P001"),
+    ("O1001", "C001", "customer1@example.com", "Pizza", "prod-001"),
+    ("O1002", "C002", "customer2@example.com", "Apple", "prod-001"),
+    ("O1003", "C003", "customer3@example.com", "Cake", "prod-001"),
+    ("O1004", "C001", "customer1@example.com", "Pizza", "prod-001"),  # repeat customer
+    ("O1005", "C004", "customer4@example.com", "Pizza", "prod-001"),
     ("O1006", "C005", None, "Pizza", "P001"),  # no email: exercises CF2's SEND_FAILED path
-    ("O1007", "C006", "customer6@example.com", "Apple", "P001"),
+    ("O1007", "C006", "customer6@example.com", "Apple", "prod-001"),
 ]
 
 

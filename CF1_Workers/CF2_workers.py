@@ -165,7 +165,7 @@ async def record_communications(job: ConnectedJobContext) -> dict[str, object]:
 
 
 async def update_recall_record(job: ConnectedJobContext) -> dict[str, object]:
-    """Job type: update-recall-record. Element: Create / Update Recall Record.
+    """Job type: update-recall-record. Element: Create / Update Record.
 
     Creates or updates the single record for this incident in the recall records.
     """

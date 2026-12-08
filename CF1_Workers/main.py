@@ -2,29 +2,33 @@
 # Created Date: 02/12/2026
 # Last Updated: 02/12/2026
 # Notes: Code Adjusted Based on Examples Provided in Blackboard
-
-#region Imports
 import asyncio
-from camunda_orchestration_sdk import CamundaAsyncClient
-from workers import register_workers
-#endregion
 
-#region Main
+from camunda_orchestration_sdk import CamundaAsyncClient
+
+import db
+from workers import register_workers as register_cf1_workers
+from CF2_workers import register_workers as register_cf2_workers
+
+
 async def main() -> None:
-    # Reads the cluster address and OAuth credentials from the environment.
+    # Create the tables and load the seed data if the database is new.
+    db.init_db()
+    print(f"Using database {db.DB_PATH}")
+
+    # Read the cluster address and OAuth credentials from the environment.
     # The async context manager closes the client when the program exits.
     async with CamundaAsyncClient() as client:
+        # Register the job types and their handler functions from both worker files.
+        register_cf1_workers(client)
+        register_cf2_workers(client)
 
-        # Registers the job types and their handler functions from workers.py.
-        register_workers(client)
+        print("CF1 and CF2 workers registered. Waiting for Camunda jobs...")
 
-        print("Registered Workers. Waiting for Camunda jobs...")
-
-        # Keeps the worker running so it can receive and process jobs.
+        # Keep the workers running so they can receive and process jobs.
         await client.run_workers()
 
 
 if __name__ == "__main__":
     # Start the asyncio event loop when this file is run directly.
     asyncio.run(main())
-#endregion

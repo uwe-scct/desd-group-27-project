@@ -7,9 +7,7 @@ the "Job type" on the matching BPMN element EXACTLY.
 All ten workers are now written.
 """
 
-import json
 from datetime import datetime, timezone
-from pathlib import Path
 
 from camunda_orchestration_sdk import (
     CamundaAsyncClient,
@@ -20,6 +18,8 @@ from camunda_orchestration_sdk import (
     WorkerConfig,
 )
 
+import db
+
 # ---- Message names: MUST match the message names set in Modeler -------------
 MSG_CUSTOMER_NOTIFICATION = "customer_notification_lm"  # Customer pool start event
 MSG_PRODUCER_NOTIFICATION = "producer_notification_lm"  # Producer pool start event
@@ -28,38 +28,11 @@ MSG_PRODUCER_CONFIRMATION = "producer_confirmation_lm"  # catch events, producer
 
 MESSAGE_TTL_MS = 60_000
 
-# Sample order records linking customers, products and producers (traceability).
-BASE_DIR = Path(__file__).parent
-ORDERS_FILE = BASE_DIR / "orders.json"
-
-# Simple JSON "data stores" standing in for the databases on the diagram.
-CATALOGUE_FILE = BASE_DIR / "product_catalogue.json"          # Product catalogue
-NOTIFICATION_RECORDS_FILE = BASE_DIR / "notification_records.json"  # Notification Records
-RECALL_RECORDS_FILE = BASE_DIR / "recall_records.json"        # Recall Records
+# Orders, the product catalogue, notification records and recall records all live
+# in the shared SQLite database (see db.py).
 
 
 # ---- Helpers ----------------------------------------------------------------
-
-def _load_orders() -> list[dict]:
-    with ORDERS_FILE.open(encoding="utf-8") as f:
-        return json.load(f)
-
-
-def _read_json(path: Path, default):
-    """Read a JSON file, returning `default` if it does not exist yet."""
-    if not path.exists():
-        return default
-    with path.open(encoding="utf-8") as f:
-        return json.load(f)
-
-
-def _write_json(path: Path, data) -> None:
-    """Write JSON safely: write a temp file, then replace the real one."""
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    with tmp.open("w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-    tmp.replace(path)
-
 
 def _require(variables: dict, *names: str) -> dict[str, str]:
     """Return the named variables as stripped strings, or raise ValueError."""
@@ -74,10 +47,7 @@ def _require(variables: dict, *names: str) -> dict[str, str]:
 
 def _customer_email(customer_id: str) -> str | None:
     """Return the customer's contact email from the order records, if any."""
-    for order in _load_orders():
-        if order["customerId"] == customer_id and order.get("contactEmail"):
-            return order["contactEmail"]
-    return None
+    return db.customer_email(customer_id)
 
 
 async def _publish(
@@ -113,27 +83,9 @@ async def suspend_product(job: ConnectedJobContext) -> dict[str, object]:
     """
     variables = job.variables.to_dict()
     values = _require(variables, "incidentId", "productName", "producerId")
-
-    catalogue = _read_json(CATALOGUE_FILE, [])
-    wanted = (values["productName"].casefold(), values["producerId"].casefold())
     suspended_at = _now()
 
-    entry = next(
-        (
-            p for p in catalogue
-            if (p["productName"].casefold(), p["producerId"].casefold()) == wanted
-        ),
-        None,
-    )
-    if entry is None:
-        # Product not in the catalogue yet: record it as suspended anyway.
-        entry = {"productName": values["productName"], "producerId": values["producerId"]}
-        catalogue.append(entry)
-
-    entry["status"] = "suspended"
-    entry["suspendedBy"] = values["incidentId"]
-    entry["suspendedAt"] = suspended_at
-    _write_json(CATALOGUE_FILE, catalogue)
+    db.suspend_product(values["productName"], values["producerId"], values["incidentId"], suspended_at)
 
     job.log.info(f"Suspended {values['productName']} ({values['producerId']})")
     return {"productSuspended": True, "suspendedAt": suspended_at}
@@ -154,22 +106,9 @@ async def identify_affected_customers(job: ConnectedJobContext) -> dict[str, obj
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"{name} must be a non-empty string")
 
-    wanted_product = product_name.strip().casefold()
-    wanted_producer = producer_id.strip().casefold()
-
-    affected_orders: list[str] = []
-    affected_customers: list[str] = []
-
-    for order in _load_orders():
-        matched = any(
-            item["productName"].casefold() == wanted_product
-            and item["producerId"].casefold() == wanted_producer
-            for item in order["items"]
-        )
-        if matched:
-            affected_orders.append(order["orderId"])
-            if order["customerId"] not in affected_customers:
-                affected_customers.append(order["customerId"])
+    affected_orders, affected_customers = db.affected_orders_and_customers(
+        product_name.strip(), producer_id.strip()
+    )
 
     job.log.info(
         f"{product_name} ({producer_id}): {len(affected_orders)} order(s), "
@@ -196,29 +135,27 @@ async def record_communications(job: ConnectedJobContext) -> dict[str, object]:
 
     new_records = [
         {
-            "incidentId": incident_id,
+            "incident_id": incident_id,
             "stakeholder": "customer",
-            "id": r.get("customerId"),
+            "stakeholder_id": r.get("customerId"),
             "outcome": r.get("outcome"),
-            "recordedAt": recorded_at,
+            "recorded_at": recorded_at,
         }
         for r in results
     ]
     new_records.append(
         {
-            "incidentId": incident_id,
+            "incident_id": incident_id,
             "stakeholder": "producer",
-            "id": variables.get("producerId"),
+            "stakeholder_id": variables.get("producerId"),
             "outcome": producer_outcome,
-            "recordedAt": recorded_at,
+            "recorded_at": recorded_at,
         }
     )
 
-    records = _read_json(NOTIFICATION_RECORDS_FILE, [])
-    records.extend(new_records)
-    _write_json(NOTIFICATION_RECORDS_FILE, records)
+    db.save_notification_records(new_records)
 
-    flagged = [r["id"] for r in new_records if r["outcome"] == "flagged"]
+    flagged = [r["stakeholder_id"] for r in new_records if r["outcome"] == "flagged"]
     job.log.info(f"Recorded {len(new_records)} communication(s); {len(flagged)} flagged")
 
     return {
@@ -235,28 +172,24 @@ async def update_recall_record(job: ConnectedJobContext) -> dict[str, object]:
     variables = job.variables.to_dict()
     incident_id = _require(variables, "incidentId")["incidentId"]
 
-    records = _read_json(RECALL_RECORDS_FILE, {})
-    record = records.get(incident_id, {"incidentId": incident_id})
-
-    record.update(
+    db.save_recall_record(
+        incident_id,
         {
-            "productName": variables.get("productName"),
-            "producerId": variables.get("producerId"),
-            "issueType": variables.get("issueType"),
+            "product_name": variables.get("productName"),
+            "producer_id": variables.get("producerId"),
+            "issue_type": variables.get("issueType"),
             "severity": variables.get("severity"),
-            "productSuspended": variables.get("productSuspended", False),
-            "affectedCustomers": variables.get("affectedCustomers", []),
-            "affectedOrders": variables.get("affectedOrders", []),
-            "notificationResults": variables.get("notificationResults", []),
-            "producerOutcome": variables.get("producerOutcome"),
-            "reviewDecision": variables.get("reviewDecision"),
-            "reviewerName": variables.get("reviewerName"),
-            "reviewNotes": variables.get("reviewNotes"),
-            "closedAt": _now(),
-        }
+            "product_suspended": variables.get("productSuspended", False),
+            "affected_customers": variables.get("affectedCustomers", []),
+            "affected_orders": variables.get("affectedOrders", []),
+            "notification_results": variables.get("notificationResults", []),
+            "producer_outcome": variables.get("producerOutcome"),
+            "review_decision": variables.get("reviewDecision"),
+            "reviewer_name": variables.get("reviewerName"),
+            "review_notes": variables.get("reviewNotes"),
+            "closed_at": _now(),
+        },
     )
-    records[incident_id] = record
-    _write_json(RECALL_RECORDS_FILE, records)
 
     job.log.info(f"Recall record saved for {incident_id}")
     return {"recallRecordSaved": True}

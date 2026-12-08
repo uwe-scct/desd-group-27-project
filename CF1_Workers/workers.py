@@ -6,7 +6,6 @@
  
 #region Imports
 import asyncio
-import json
 import uuid
  
 from camunda_orchestration_sdk import (
@@ -20,30 +19,20 @@ from camunda_orchestration_sdk import (
  
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
-from pathlib import Path
+
+import db
 #endregion
  
 #region Constants
 REMIND_PRODUCER = False
 FAIL_PRODUCER_FINDINGDS = False
 REMINDER_TIMER = 36
-ARCHIVE_FILE = "incident_archive.json"
-TRACEABILITY_DIR = "traceability_reports"
+# Values CF2 accepts (its suspension decision table and start form use these)
+ISSUE_TYPES = {"allergen", "best_before", "contamination", "other"}
+SEVERITIES = {"low", "medium", "high"}
 #endregion
  
-#region Test Data
-@dataclass
-class Producer():
-    id: str
-    name: str
-    email: str
- 
-@dataclass
-class Product():
-    id: str
-    name: str
-    producer: Producer
- 
+#region Data Models
 @dataclass
 class Outcome:
     issue_id: str
@@ -78,34 +67,15 @@ class TraceabilityReport:
     related_products: list[dict]
     # Contact for the customer who reported the incident
     customer_contact_email: str | None
- 
-# Producers
-producers = [
-    Producer("P001", "Producer1", "Producer1@email.com"),
-    Producer("P002", "Producer2", "Producer2@email.com")
-]
- 
-# Dictionary of products
-products = {prod.name:prod for prod in
-    [
-        Product("P001", "Pizza", producers[0]),
-        Product("P002", "Apple", producers[0]),
-        Product("P003", "Cake", producers[0]),
-        Product("P004", "Chicken", producers[1])
-    ]
-}
- 
-outcomes: dict[str, Outcome] = {}
- 
-traceability_reports: dict[str, TraceabilityReport] = {}
- 
-issues = {}
- 
-orders = dict.fromkeys(products.keys())
-orders["P001"] = ["O1001", "O1004", "O1005", "O1006"] # Order Numbers
-orders["P002"] = ["O1002", "O1007"]
-orders["P003"] = ["O1003"]
-orders["P004"] = []
+
+def _clean_choice(value):
+    """Form dropdown values can arrive wrapped in quotes (for example '"allergen"').
+
+    Strips the quotes and lower-cases the text. Returns None if it is not text.
+    """
+    if not isinstance(value, str):
+        return None
+    return value.strip().strip("\"'").strip().lower()
 #endregion
  
 #region Service Tasks
@@ -120,12 +90,13 @@ async def create_incident_record(job: ConnectedJobContext) -> dict[str, object]:
         "issue_description": variables.get('issue_description'),
         "order_number": variables.get('order_number'),
         "customer_contact_email": variables.get('customer_contact_email'),
+        "issue_type": variables.get('issue_type'),
         "issue_severity": False,
         "incident_status": None
     }
  
-    # Appends the issue to the issues table
-    issues[issue["issue_id"]] = issue
+    # Saves the issue to the incidents table
+    db.save_incident(issue)
  
     # Returns issue back to the process
     return issue
@@ -137,12 +108,9 @@ async def identify_product(job: ConnectedJobContext) -> dict[str, object]:
     # Gets the product name
     product_name = variables.get('product_name')
  
-    # Searches the products_dictionary to get the product ID
-    product_id = None
-    try:
-        product_id = products[product_name].id
- 
-    except Exception as e:
+    # Searches the products table to get the product ID
+    product = db.get_product_by_name(product_name)
+    if product is None:
         # Raises a job error if it was unable to find a product
         raise JobError(
             error_code="PRODUCT_IDENTIFY-001",
@@ -151,7 +119,7 @@ async def identify_product(job: ConnectedJobContext) -> dict[str, object]:
  
     # Returns product ID
     return {
-        "product_id": product_id
+        "product_id": product["id"]
     }
     
  
@@ -162,7 +130,7 @@ async def identify_affected_orders(job: ConnectedJobContext) -> dict[str, object
     order_number = variables.get("order_number")
  
     # Identify the affected orders
-    affected_orders = orders[product_id]
+    affected_orders = db.order_ids_for_product(product_id)
  
     #TODO: Check that Order Number Matches with products
     if order_number not in affected_orders:
@@ -180,12 +148,9 @@ async def identify_the_producer(job: ConnectedJobContext) -> dict[str, object]:
     variables = job.variables.to_dict()
     product_name = variables.get("product_name")
  
-   # Searches the products_dictionary to get the product ID
-    producer = None
-    try:
-        producer = products[product_name].producer
- 
-    except Exception as e:
+    # Searches the products table, which also holds the producer
+    product = db.get_product_by_name(product_name)
+    if product is None:
         # Raises a job error if it was unable to find a product
         raise JobError(
             error_code="PRODUCER_IDENTIFY-001",
@@ -193,9 +158,9 @@ async def identify_the_producer(job: ConnectedJobContext) -> dict[str, object]:
         )
  
     return {
-        "producer_name": producer.name,
-        "producer_id": producer.id,
-        "producer_email": producer.email
+        "producer_name": product["producer_name"],
+        "producer_id": product["producer_id"],
+        "producer_email": product["producer_email"]
     }    
  
 async def record_outcome(job: ConnectedJobContext) -> dict[str, object]:
@@ -231,11 +196,10 @@ async def record_outcome(job: ConnectedJobContext) -> dict[str, object]:
         product_name=variables.get("product_name"),
         missing=missing,
     )
-    outcomes[issue_id] = outcome
+    db.save_outcome(asdict(outcome))
  
     # Keep the incident record in step with the outcome
-    if issue_id in issues:
-        issues[issue_id]["incident_status"] = outcome_type
+    db.update_incident(issue_id, incident_status=outcome_type)
  
     return {
         "outcome_type": outcome.outcome_type,
@@ -246,15 +210,15 @@ async def archive_incident(job: ConnectedJobContext) -> dict[str, object]:
     variables = job.variables.to_dict()
     issue_id = variables.get("issue_id")
  
-    outcome = outcomes.get(issue_id)
+    outcome = db.get_outcome(issue_id)
     if outcome is None:
         raise JobError(
             error_code="ARCHIVE_INCIDENT-001",
             message="No recorded outcome found for this incident.",
         )
  
-    with open(ARCHIVE_FILE, "a", encoding="utf-8") as f:
-        f.write(json.dumps(asdict(outcome)) + "\n")
+    # Saves a frozen copy of the incident and its outcome to the archive table
+    db.save_archive(issue_id, {"incident": db.get_incident(issue_id), "outcome": outcome})
  
     return {"archived": True}
  
@@ -265,9 +229,13 @@ async def raise_incident(job: ConnectedJobContext) -> dict[str, object]:
     raised_at = datetime.now(timezone.utc).isoformat()
  
     # Mark the incident record as raised so it can be picked up for action
-    if issue_id in issues:
-        issues[issue_id]["incident_status"] = "raised"
-        issues[issue_id]["raised_at"] = raised_at
+    severity = variables.get("issue_severity")
+    db.update_incident(
+        issue_id,
+        incident_status="raised",
+        raised_at=raised_at,
+        issue_severity=severity if isinstance(severity, str) else None,
+    )
  
     print(f"Incident raised for issue {issue_id} (product: {variables.get('product_name')}, order: {variables.get('order_number')})")
  
@@ -284,27 +252,18 @@ async def generate_traceability_report(job: ConnectedJobContext) -> dict[str, ob
     product_name = variables.get("product_name")
  
     # Look up the product and its producer
-    product = products.get(product_name)
+    product = db.get_product_by_name(product_name)
     if product is None:
         raise JobError(
             error_code="TRACEABILITY_REPORT-001",
             message="Unable to find product for the traceability report.",
         )
-    producer = product.producer
  
     # Use the orders found earlier in the process or prior orders if not found
-    affected_orders = variables.get("affected_orders") or orders.get(product.id) or []
+    affected_orders = variables.get("affected_orders") or db.order_ids_for_product(product["id"])
  
     # Producers other products that could be affected
-    related_products = [
-        {
-            "product_id": other.id,
-            "product_name": other.name,
-            "orders": orders.get(other.id) or [],
-        }
-        for other in products.values()
-        if other.producer.id == producer.id and other.id != product.id
-    ]
+    related_products = db.related_products(product["producer_id"], product["id"])
  
     report = TraceabilityReport(
         report_id=f"TR-{issue_id}",
@@ -314,30 +273,24 @@ async def generate_traceability_report(job: ConnectedJobContext) -> dict[str, ob
         severity=variables.get("issue_severity"),
         risk_confirmed=variables.get("riskValid"),
         incident_raised_at=variables.get("incident_raised_at"),
-        product_id=product.id,
-        product_name=product.name,
-        producer_id=producer.id,
-        producer_name=producer.name,
-        producer_email=producer.email,
+        product_id=product["id"],
+        product_name=product["name"],
+        producer_id=product["producer_id"],
+        producer_name=product["producer_name"],
+        producer_email=product["producer_email"],
         reported_order_number=variables.get("order_number"),
         affected_orders=affected_orders,
         related_products=related_products,
         customer_contact_email=variables.get("customer_contact_email"),
     )
-    traceability_reports[issue_id] = report
  
     # Save the report
-    report_dir = Path(TRACEABILITY_DIR)
-    report_dir.mkdir(parents=True, exist_ok=True)
-    report_path = report_dir / f"{report.report_id}.json"
-    with open(report_path, "w", encoding="utf-8") as f:
-        json.dump(asdict(report), f, indent=2)
+    db.save_traceability_report(asdict(report))
  
-    print(f"Traceability report generated: {report_path}")
+    print(f"Traceability report generated: {report.report_id}")
  
     return {
         "traceability_report_id": report.report_id,
-        "traceability_report_path": str(report_path),
         "traceability_report_generated_at": report.generated_at,
     }
  
@@ -347,16 +300,41 @@ async def generate_traceability_report(job: ConnectedJobContext) -> dict[str, ob
 async def initiate_recall_product_process(job: ConnectedJobContext) -> dict[str, object]:
     variables = job.variables.to_dict()
     issue_id = variables.get("issue_id")
-    # Passes all variables to CF2 model
+ 
+    # CF2 reads lower case values. An unrecognised or missing issue type becomes "other".
+    issue_type = _clean_choice(variables.get("issue_type"))
+    if issue_type not in ISSUE_TYPES:
+        issue_type = "other"
+ 
+    # The severity decides whether CF2 suspends the product, so do not guess it.
+    severity = _clean_choice(variables.get("issue_severity"))
+    if severity not in SEVERITIES:
+        raise JobError(
+            error_code="RECALL_INITIATE-001",
+            message=f"Severity must be one of {sorted(SEVERITIES)} to start a recall, got {variables.get('issue_severity')!r}.",
+        )
+ 
+    # Passes all variables to CF2 model, plus the same values under the names CF2 reads
+    cf2_variables = {
+        **variables,
+        "incidentId": issue_id,
+        "productName": variables.get("product_name"),
+        "producerId": variables.get("producer_id"),
+        "issueType": issue_type,
+        "severity": severity,
+    }
     await job.client.publish_message(
         data=MessagePublicationRequest(
             name="iniate_product_recall",
+            correlation_key=issue_id,
             message_id=f"initiate_recall_product_process:{issue_id}",
             time_to_live=60_000,
-            variables=MessagePublicationRequestVariables.from_dict(variables),
+            variables=MessagePublicationRequestVariables.from_dict(cf2_variables),
         )
     )
-
+ 
+    print(f"Recall started in CF2 for issue {issue_id} ({issue_type}, {severity})")
+ 
     return {"recall_product_process_initiated": True}
 
 
@@ -382,6 +360,7 @@ async def submit_incident_form(job: ConnectedJobContext) -> dict[str, object]:
                     "issue_description": variables.get('issue_description'),
                     "order_number": order_number,
                     "customer_contact_email": variables.get('customer_contact_email'),
+                    "issue_type": _clean_choice(variables.get("issue_type") or variables.get("select_a8bmub")),
                 }
             ),
         )

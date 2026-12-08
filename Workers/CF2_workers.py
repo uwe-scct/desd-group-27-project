@@ -21,7 +21,7 @@ import db
 #endregion
 
 #region Message names
-# MUST match the message names set in Modeler 
+#MUST match the message names set in Modeler 
 MSG_CUSTOMER_NOTIFICATION = "customer_notification_lm"  # Customer pool start event
 MSG_PRODUCER_NOTIFICATION = "producer_notification_lm"  # Producer pool start event
 MSG_CUSTOMER_CONFIRMATION = "customer_confirmation_lm"  # catch events, customer subprocess
@@ -29,14 +29,11 @@ MSG_PRODUCER_CONFIRMATION = "producer_confirmation_lm"  # catch events, producer
 
 MESSAGE_TTL_MS = 60_000
 
-# Orders, the product catalogue, notification records and recall records all live
-# in the shared SQLite database (see db.py).
 
 
 #region Helpers 
 
 def _require(variables: dict, *names: str) -> dict[str, str]:
-    """Return the named variables as stripped strings, or raise ValueError."""
     values: dict[str, str] = {}
     for name in names:
         value = variables.get(name)
@@ -44,11 +41,12 @@ def _require(variables: dict, *names: str) -> dict[str, str]:
             raise ValueError(f"{name} must be a non-empty string")
         values[name] = value.strip()
     return values
+    #Return the named variables as stripped strings, or raise ValueError
 
 
 def _customer_email(customer_id: str) -> str | None:
-    """Return the customer's contact email from the order records, if any."""
     return db.customer_email(customer_id)
+#Return the customer's contact email from the order records, if any.
 
 
 async def _publish(
@@ -57,7 +55,6 @@ async def _publish(
     correlation_key: str,
     variables: dict[str, object],
 ) -> None:
-    """Publish a message. The job key makes retries safe without blocking reruns."""
     await job.client.publish_message(
         data=MessagePublicationRequest(
             name=name,
@@ -68,6 +65,7 @@ async def _publish(
         )
     )
     job.log.info(f"Published {name} (key {correlation_key})")
+#Publish a message. The job key makes retries safe without blocking reruns.
 
 
 def _now() -> str:
@@ -79,11 +77,6 @@ def _now() -> str:
 #  BRFN pool: service tasks 
 
 async def suspend_product(job: ConnectedJobContext) -> dict[str, object]:
-    """Job type: suspend-product. Element: Temporarily Suspend Product From Sale.
-
-    Marks the product as suspended in the product catalogue, so it can no
-    longer be ordered. Safe to run twice for the same product.
-    """
     variables = job.variables.to_dict()
     values = _require(variables, "incidentId", "productName", "producerId")
     suspended_at = _now()
@@ -92,15 +85,11 @@ async def suspend_product(job: ConnectedJobContext) -> dict[str, object]:
 
     job.log.info(f"Suspended {values['productName']} ({values['producerId']})")
     return {"productSuspended": True, "suspendedAt": suspended_at}
+#Job type: suspend-product. Element: Temporarily Suspend Product From Sale.
+#Marks the product as suspended in the product catalogue, so it can no longer be ordered. Safe to run twice for the same product.
 
 
 async def identify_affected_customers(job: ConnectedJobContext) -> dict[str, object]:
-    """Job type: identify-affected-customers. Element: Identify Affected Customers.
-
-    Finds every order containing the affected product from the affected producer
-    and returns the distinct customers. The multi-instance customer subprocess
-    loops over affectedCustomers, one instance per customer.
-    """
     variables = job.variables.to_dict()
     product_name = variables.get("productName")
     producer_id = variables.get("producerId")
@@ -122,14 +111,11 @@ async def identify_affected_customers(job: ConnectedJobContext) -> dict[str, obj
         "affectedCustomers": affected_customers,
         "affectedOrders": affected_orders,
     }
+#Job type: identify-affected-customers. Element: Identify Affected Customers.
+#Finds every order containing the affected product from the affected producer and returns the distinct customers.
 
 
 async def record_communications(job: ConnectedJobContext) -> dict[str, object]:
-    """Job type: record-communications. Element: Record Stakeholder Communications and Results.
-
-    Writes one record per customer plus the producer to the notification records,
-    and returns which customers could not be reached so the reviewer can follow up.
-    """
     variables = job.variables.to_dict()
     incident_id = _require(variables, "incidentId")["incidentId"]
     results = variables.get("notificationResults") or []
@@ -165,13 +151,11 @@ async def record_communications(job: ConnectedJobContext) -> dict[str, object]:
         "communicationsRecorded": len(new_records),
         "flaggedStakeholders": flagged,
     }
+#Job type: record-communications. Element: Record Stakeholder Communications and Results.
+#Writes one record per customer plus the producer to the notification records, and returns which customers could not be reached so the reviewer can follow up.
 
 
 async def update_recall_record(job: ConnectedJobContext) -> dict[str, object]:
-    """Job type: update-recall-record. Element: Create / Update Record.
-
-    Creates or updates the single record for this incident in the recall records.
-    """
     variables = job.variables.to_dict()
     incident_id = _require(variables, "incidentId")["incidentId"]
 
@@ -196,6 +180,8 @@ async def update_recall_record(job: ConnectedJobContext) -> dict[str, object]:
 
     job.log.info(f"Recall record saved for {incident_id}")
     return {"recallRecordSaved": True}
+#Job type: update-recall-record. Element: Create / Update Record.
+#Creates or updates the single record for this incident in the recall records.
 
 #endregion
 
@@ -203,11 +189,6 @@ async def update_recall_record(job: ConnectedJobContext) -> dict[str, object]:
 #  BRFN pool: send tasks (each has a Notification Error boundary) 
 
 async def send_customer_notification(job: ConnectedJobContext) -> dict[str, object]:
-    """Job type: send-customer-notification. Element: Send Customer Notification.
-
-    Fails with SEND_FAILED if there is no contact email on record, which the
-    Notification Error boundary catches and routes straight to the call.
-    """
     variables = job.variables.to_dict()
     ids = _require(variables, "incidentId", "customerId")
     incident_id, customer_id = ids["incidentId"], ids["customerId"]
@@ -233,10 +214,10 @@ async def send_customer_notification(job: ConnectedJobContext) -> dict[str, obje
         },
     )
     return {"notificationSentAt": _now(), "notificationSentTo": email}
-
+#Job type: send-customer-notification. Element: Send Customer Notification.
+#Fails with SEND_FAILED if there is no contact email on record
 
 async def send_producer_notification(job: ConnectedJobContext) -> dict[str, object]:
-    """Job type: send-producer-notification. Element: Send Producer Notification."""
     variables = job.variables.to_dict()
     ids = _require(variables, "incidentId", "producerId")
     incident_id, producer_id = ids["incidentId"], ids["producerId"]
@@ -253,17 +234,15 @@ async def send_producer_notification(job: ConnectedJobContext) -> dict[str, obje
         },
     )
     return {"notificationSentAt": _now()}
+#Job type: send-producer-notification. Element: Send Producer Notification
 
 #endregion
 
 #region Call Tasks 
 #  BRFN pool: "Call User as Alternative" message throw events 
-# The call uses a DIFFERENT correlation key from the notification. A message is
-# not correlated to a start event while an instance created with the same key is
-# still running, so reusing the key would block the call.
+# The call uses a DIFFERENT correlation key from the notification.
 
 async def call_customer(job: ConnectedJobContext) -> dict[str, object]:
-    """Job type: call-customer. Element: Call User as Alternative (customer side)."""
     variables = job.variables.to_dict()
     ids = _require(variables, "incidentId", "customerId")
     incident_id, customer_id = ids["incidentId"], ids["customerId"]
@@ -281,10 +260,10 @@ async def call_customer(job: ConnectedJobContext) -> dict[str, object]:
         },
     )
     return {"calledAt": _now()}
-
+#Job type: call-customer. Element: Call User as Alternative (customer side)
 
 async def call_producer(job: ConnectedJobContext) -> dict[str, object]:
-    """Job type: call-producer. Element: Call User as Alternative (producer side)."""
+   
     variables = job.variables.to_dict()
     ids = _require(variables, "incidentId", "producerId")
     incident_id, producer_id = ids["incidentId"], ids["producerId"]
@@ -301,16 +280,14 @@ async def call_producer(job: ConnectedJobContext) -> dict[str, object]:
         },
     )
     return {"calledAt": _now()}
+# Job type: call-producer. Element: Call User as Alternative (producer side)
 
 #endregion
 
 #region External Pools
 #  External pools: message end events 
-# These publish with the PLAIN key (no "-call"), because that is the key the
-# confirmation catch events in the subprocesses are waiting on.
 
 async def confirm_disposal(job: ConnectedJobContext) -> dict[str, object]:
-    """Job type: confirm-disposal. Element: Send Recalled Products Back (Customer pool)."""
     variables = job.variables.to_dict()
     ids = _require(variables, "incidentId", "customerId")
     incident_id, customer_id = ids["incidentId"], ids["customerId"]
@@ -322,10 +299,10 @@ async def confirm_disposal(job: ConnectedJobContext) -> dict[str, object]:
         {"disposalMethod": variables.get("disposalMethod", "")},
     )
     return {"confirmationSentAt": _now()}
+#Job type: confirm-disposal. Element: Send Recalled Products Back (Customer pool)
 
 
 async def confirm_cancellation(job: ConnectedJobContext) -> dict[str, object]:
-    """Job type: confirm-cancellation. Element: Send Cancellation Confirmation (Producer pool)."""
     variables = job.variables.to_dict()
     ids = _require(variables, "incidentId", "producerId")
     incident_id, producer_id = ids["incidentId"], ids["producerId"]
@@ -337,10 +314,10 @@ async def confirm_cancellation(job: ConnectedJobContext) -> dict[str, object]:
         {"deliveriesCancelled": variables.get("deliveriesCancelled", False)},
     )
     return {"confirmationSentAt": _now()}
+#Job type: confirm-cancellation. Element: Send Cancellation Confirmation (Producer pool)
 
 
 def _register(client: CamundaAsyncClient, job_type: str, callback) -> None:
-    """Register one worker. Keeps the settings identical for every job type."""
     client.create_job_worker(
         config=WorkerConfig(
             job_type=job_type,
@@ -351,10 +328,11 @@ def _register(client: CamundaAsyncClient, job_type: str, callback) -> None:
         callback=callback,
         execution_strategy="async",
     )
+# Register one worker. Keeps the settings identical for every job type
 
 
 def register_workers(client: CamundaAsyncClient) -> None:
-    """Called once by main.py. One line per job type."""
+#   Called once by main.py. One line per job type.
     _register(client, "suspend-product", suspend_product)
     _register(client, "identify-affected-customers", identify_affected_customers)
     _register(client, "record-communications", record_communications)

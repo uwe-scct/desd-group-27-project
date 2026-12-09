@@ -1,0 +1,36 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "ea0e7cd"
+  },
+  "schemaVersion": 19,
+  "id": "Form_1re7yxs",
+  "components": [
+    {
+      "label": "All deliveries cancelled",
+      "type": "checkbox",
+      "layout": {
+        "row": "Row_0q2yo5w",
+        "columns": null
+      },
+      "id": "Field_17sktpv",
+      "key": "deliveriesCancelled",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Confirm",
+      "action": "submit",
+      "type": "button",
+      "layout": {
+        "row": "Row_1d653bc",
+        "columns": null
+      },
+      "id": "Field_0nvzvn6"
+    }
+  ],
+  "type": "default"
+}

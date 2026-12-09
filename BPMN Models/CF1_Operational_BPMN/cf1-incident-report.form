@@ -1,0 +1,92 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "dba495b"
+  },
+  "schemaVersion": 19,
+  "id": "Incident_Report",
+  "components": [
+    {
+      "label": "Product",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_1b57qzz",
+        "columns": null
+      },
+      "id": "Field_0m4ud6u",
+      "key": "product_name",
+      "description": "Name of the product with an issue."
+    },
+    {
+      "label": "Order Number",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_0lu5h6m",
+        "columns": null
+      },
+      "id": "Field_04wg4yv",
+      "key": "order_number"
+    },
+    {
+      "label": "Select",
+      "values": [
+        {
+          "label": "Undeclared Allergen",
+          "value": "\"allergen\""
+        },
+        {
+          "label": "Incorrect Best Before",
+          "value": "\"best_before\""
+        },
+        {
+          "label": "Contamination",
+          "value": "\"contamination\""
+        },
+        {
+          "label": "Other",
+          "value": "\"other\""
+        }
+      ],
+      "type": "select",
+      "layout": {
+        "row": "Row_1mdymex",
+        "columns": null
+      },
+      "id": "Field_119rxmz",
+      "key": "select_a8bmub"
+    },
+    {
+      "label": "Issue Description",
+      "type": "textarea",
+      "layout": {
+        "row": "Row_1m6alip",
+        "columns": null
+      },
+      "id": "Field_05i90am",
+      "key": "issue_description"
+    },
+    {
+      "label": "Customer Contact Email",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_16y0sag",
+        "columns": null
+      },
+      "id": "Field_0ztkckr",
+      "key": "customer_contact_email"
+    },
+    {
+      "label": "Submit Form",
+      "action": "submit",
+      "type": "button",
+      "layout": {
+        "row": "Row_1b0arpt",
+        "columns": null
+      },
+      "id": "Field_0gyak6x"
+    }
+  ],
+  "type": "default"
+}

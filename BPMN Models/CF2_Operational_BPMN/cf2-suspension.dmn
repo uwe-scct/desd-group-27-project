@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:biodi="http://bpmn.io/schema/dmn/biodi/2.0" id="Definitions_0q9p5z6" name="DRD" namespace="http://camunda.org/schema/1.0/dmn" exporter="Camunda Web Modeler" exporterVersion="64767e4" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <decision id="decideSuspension" name="Decide Suspension">
+    <decisionTable id="DecisionTable_1khyqlt" hitPolicy="FIRST">
+      <input id="InputClause_1k365kc">
+        <inputExpression id="LiteralExpression_06llgay" typeRef="string">
+          <text>issueType</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_07tiwcx" label="severity">
+        <inputExpression id="LiteralExpression_14wk2ck" typeRef="string">
+          <text>severity</text>
+        </inputExpression>
+      </input>
+      <output id="OutputClause_16qnh0t" label="suspend" name="suspend" typeRef="boolean" biodi:width="192" />
+      <rule id="DecisionRule_0v3canz">
+        <inputEntry id="UnaryTests_14af3xj">
+          <text>"allergen"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0h5y2xz">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0xa2eyk">
+          <text>true</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_07bggbo">
+        <inputEntry id="UnaryTests_133a6ff">
+          <text>"contamination"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0cj0vri">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0irtynm">
+          <text>true</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_1kpham3">
+        <inputEntry id="UnaryTests_1kvfmy7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1bbq7ua">
+          <text>"high"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_1lc5fqr">
+          <text>true</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_03jithd">
+        <inputEntry id="UnaryTests_1rdxj1i">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1u4ef8n">
+          <text>"medium"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_15st84s">
+          <text>true</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_1hwtykr">
+        <inputEntry id="UnaryTests_1w16ud7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1u31709">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_1axwxmb">
+          <text>false</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_1av0zwb">
+        <inputEntry id="UnaryTests_0a3p8y3">
+          <text>"allergen"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1t1y4tf">
+          <text>"low"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_12qffmg">
+          <text>true</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram>
+      <dmndi:DMNShape id="DMNShape_0gxenlo" dmnElementRef="decideSuspension">
+        <dc:Bounds height="80" width="180" x="160" y="80" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

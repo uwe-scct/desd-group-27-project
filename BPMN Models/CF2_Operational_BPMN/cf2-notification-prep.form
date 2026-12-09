@@ -1,0 +1,61 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "ea0e7cd"
+  },
+  "schemaVersion": 19,
+  "id": "notificationPrep",
+  "components": [
+    {
+      "text": "# Prepare the notification that will be sent to affected customers.",
+      "type": "text",
+      "layout": {
+        "row": "Row_06vzx89",
+        "columns": null
+      },
+      "id": "Field_0244xiz"
+    },
+    {
+      "label": "Notification message",
+      "type": "textarea",
+      "layout": {
+        "row": "Row_1xno2fg",
+        "columns": null
+      },
+      "id": "Field_0luxlzs",
+      "key": "notificationMessage",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Email Address",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_06tz8p2",
+        "columns": null
+      },
+      "id": "Field_1ur1g40",
+      "key": "email",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Phone Number",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_0gvgpbz",
+        "columns": null
+      },
+      "id": "Field_07t0fh7",
+      "key": "phoneNumber",
+      "validate": {
+        "required": true
+      }
+    }
+  ],
+  "type": "default"
+}

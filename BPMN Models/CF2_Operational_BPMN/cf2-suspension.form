@@ -1,0 +1,106 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "ea0e7cd"
+  },
+  "schemaVersion": 19,
+  "id": "Form_115h9eg",
+  "components": [
+    {
+      "label": "Incident ID",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_0h25dpx",
+        "columns": null
+      },
+      "id": "Field_0mrfamw",
+      "key": "incidentId",
+      "disabled": false,
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Product Name",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_191926b",
+        "columns": null
+      },
+      "id": "Field_0w9eic9",
+      "key": "productName",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Producer ID",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_114l2xy",
+        "columns": null
+      },
+      "id": "Field_0d2mmvh",
+      "key": "producerId",
+      "defaultValue": "producerId",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Issue Type",
+      "values": [
+        {
+          "label": "Undeclared allergen",
+          "value": "allergen"
+        },
+        {
+          "label": "Incorrect best-before date",
+          "value": "best_before"
+        },
+        {
+          "label": "Contamination",
+          "value": "contamination"
+        },
+        {
+          "label": "Other",
+          "value": "other"
+        }
+      ],
+      "type": "select",
+      "layout": {
+        "row": "Row_1205pfa",
+        "columns": null
+      },
+      "id": "Field_0lq5nj9",
+      "key": "issueType"
+    },
+    {
+      "label": "Severity",
+      "values": [
+        {
+          "label": "Low",
+          "value": "low"
+        },
+        {
+          "label": "Medium",
+          "value": "medium"
+        },
+        {
+          "label": "High",
+          "value": "high"
+        }
+      ],
+      "type": "select",
+      "layout": {
+        "row": "Row_1lc4hhw",
+        "columns": null
+      },
+      "id": "Field_06fq54a",
+      "key": "severity"
+    }
+  ],
+  "type": "default"
+}

@@ -1,0 +1,35 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "64767e4"
+  },
+  "schemaVersion": 19,
+  "id": "access-incident-risk",
+  "components": [
+    {
+      "label": "Is the Risk Valid?",
+      "values": [
+        {
+          "label": "Yes",
+          "value": "true"
+        },
+        {
+          "label": "No",
+          "value": "false"
+        }
+      ],
+      "type": "select",
+      "layout": {
+        "row": "Row_1fb8sg0",
+        "columns": null
+      },
+      "id": "Field_15fxg0w",
+      "key": "riskValid",
+      "defaultValue": "true"
+    }
+  ],
+  "type": "default",
+  "versionTag": "AssessIncidentForm"
+}

@@ -1,0 +1,69 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "dba495b"
+  },
+  "schemaVersion": 19,
+  "id": "Form_1aw0yrx",
+  "components": [
+    {
+      "label": "Reviewer Name",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_16uo1pg",
+        "columns": null
+      },
+      "id": "Field_1fxqlzl",
+      "key": "reviewerName"
+    },
+    {
+      "label": "Review Decision",
+      "values": [
+        {
+          "label": "Close Incident",
+          "value": "close"
+        },
+        {
+          "label": "Further action required",
+          "value": "further"
+        }
+      ],
+      "type": "radio",
+      "layout": {
+        "row": "Row_0yd2pfb",
+        "columns": null
+      },
+      "id": "Field_02a7c6z",
+      "key": "reviewDecision",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Reviewer Notes",
+      "type": "textarea",
+      "layout": {
+        "row": "Row_1t6wce4",
+        "columns": null
+      },
+      "id": "Field_1xvxdfv",
+      "key": "reviewNotes",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Submit",
+      "action": "submit",
+      "type": "button",
+      "layout": {
+        "row": "Row_0010sxo",
+        "columns": null
+      },
+      "id": "Field_17ahb3o"
+    }
+  ],
+  "type": "default"
+}

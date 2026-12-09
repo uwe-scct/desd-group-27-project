@@ -1,0 +1,55 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "dba495b"
+  },
+  "schemaVersion": 19,
+  "id": "Form_1q5v4um",
+  "components": [
+    {
+      "text": "Customer: {{customerId}}",
+      "type": "text",
+      "layout": {
+        "row": "Row_157bsls",
+        "columns": null
+      },
+      "id": "Field_1qfe97q"
+    },
+    {
+      "label": "Action Taken",
+      "values": [
+        {
+          "label": "Disposed",
+          "value": "\"disposed\""
+        },
+        {
+          "label": "Returned",
+          "value": "\"returned\""
+        }
+      ],
+      "type": "select",
+      "layout": {
+        "row": "Row_0af3nw3",
+        "columns": null
+      },
+      "id": "Field_006562l",
+      "key": "disposalMethod",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Confirm",
+      "action": "submit",
+      "type": "button",
+      "layout": {
+        "row": "Row_0wz36ir",
+        "columns": null
+      },
+      "id": "Field_0leeprb"
+    }
+  ],
+  "type": "default"
+}

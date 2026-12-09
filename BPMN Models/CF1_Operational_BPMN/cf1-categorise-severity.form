@@ -1,0 +1,50 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "ea0e7cd"
+  },
+  "schemaVersion": 19,
+  "id": "Categorise_Severity",
+  "components": [
+    {
+      "label": "Select Issue Severity",
+      "values": [
+        {
+          "label": "High",
+          "value": "High"
+        },
+        {
+          "label": "Medium",
+          "value": "Medium"
+        },
+        {
+          "label": "Low",
+          "value": "Low"
+        }
+      ],
+      "type": "select",
+      "layout": {
+        "row": "Row_0bio3ww",
+        "columns": null
+      },
+      "id": "Field_0pet158",
+      "key": "issue_severity",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Raise Incident",
+      "action": "submit",
+      "type": "button",
+      "layout": {
+        "row": "Row_0rrkxz3",
+        "columns": null
+      },
+      "id": "Field_1k3mnrw"
+    }
+  ],
+  "type": "default"
+}

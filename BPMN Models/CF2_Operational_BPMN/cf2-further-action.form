@@ -1,0 +1,60 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "ea0e7cd"
+  },
+  "schemaVersion": 19,
+  "id": "furtherAction",
+  "components": [
+    {
+      "text": "# Record the further action taken for this incident.",
+      "type": "text",
+      "layout": {
+        "row": "Row_12h8xti",
+        "columns": null
+      },
+      "id": "Field_07mkg5h"
+    },
+    {
+      "label": "Action taken",
+      "type": "textarea",
+      "layout": {
+        "row": "Row_1tvx7wl",
+        "columns": null
+      },
+      "id": "Field_1uc7oy7",
+      "key": "actionTaken",
+      "description": "What further actions were taken, and why weren't they carried out before?",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Action Completed?",
+      "values": [
+        {
+          "label": "Yes",
+          "value": "yes"
+        },
+        {
+          "label": "No",
+          "value": "no"
+        }
+      ],
+      "type": "checklist",
+      "layout": {
+        "row": "Row_1yysgim",
+        "columns": null
+      },
+      "id": "Field_0atm0ya",
+      "key": "actionCompleted",
+      "description": "Have all Required Actions been Completed?",
+      "validate": {
+        "required": true
+      }
+    }
+  ],
+  "type": "default"
+}

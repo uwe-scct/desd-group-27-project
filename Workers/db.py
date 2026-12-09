@@ -1,16 +1,11 @@
-
+# Authors:
+#   - Lawrence Griffin-Felton: 23035324
+#   - Joe Crebbin: 23013655
+#   - Lewis McManus: 23024669
+#   - Sunil Patel: 22028438
+# Created Date: 07/12/2026
+# Last Updated: 09/12/2026
 # Shared SQLite database for the CF1 and CF2 workers.
-
-# One file (brfn.db, next to this module unless BRFN_DB_PATH is set) holds the
-# reference data (producers, products, orders):
-#     CF1: incidents, outcomes, incident_archive, traceability_reports
-#     CF2: products (catalogue status), notification_records, recall_records
-
-# Both worker files import this module, so they must run on the same machine and
-# see the same database file.
-
-# The functions are plain blocking calls. Each one opens its own short-lived
-# connection and finishes in well under a millisecond on a local disk
 
 
 import json
@@ -22,6 +17,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 DB_PATH = Path(os.environ.get("BRFN_DB_PATH", Path(__file__).with_name("brfn.db")))
+
+# Bump this when the schema changes. init_db refuses to use a database built
+# with an older layout, because CREATE TABLE IF NOT EXISTS would not update it.
+SCHEMA_VERSION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS producers (
@@ -41,97 +40,77 @@ CREATE TABLE IF NOT EXISTS products (
     UNIQUE (name, producer_id)
 );
 
-CREATE TABLE IF NOT EXISTS orders (
-    order_id      TEXT PRIMARY KEY,
-    customer_id   TEXT NOT NULL,
-    contact_email TEXT
+-- "Customer Records" in the CF2 model. One email per customer, not per order.
+CREATE TABLE IF NOT EXISTS customers (
+    id    TEXT PRIMARY KEY,
+    email TEXT
 );
 
-CREATE TABLE IF NOT EXISTS order_items (
-    order_id     TEXT NOT NULL REFERENCES orders (order_id) ON DELETE CASCADE,
-    product_name TEXT NOT NULL,
-    producer_id  TEXT NOT NULL,
-    PRIMARY KEY (order_id, product_name, producer_id)
+CREATE TABLE IF NOT EXISTS orders (
+    order_id    TEXT PRIMARY KEY,
+    customer_id TEXT NOT NULL REFERENCES customers (id)
 );
-CREATE INDEX IF NOT EXISTS idx_order_items_product
-    ON order_items (product_name COLLATE NOCASE, producer_id COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders (customer_id);
 
--- CF1: one row per reported incident (was the in-memory "issues" dict).
+CREATE TABLE IF NOT EXISTS order_items (
+    order_id   TEXT NOT NULL REFERENCES orders (order_id) ON DELETE CASCADE,
+    product_id TEXT NOT NULL REFERENCES products (id),
+    PRIMARY KEY (order_id, product_id)
+);
+CREATE INDEX IF NOT EXISTS idx_order_items_product ON order_items (product_id);
+
+-- CF1: one row per incident, from the report through to its outcome and archive.
+-- A not-genuine or failed incident gets outcome_reason / outcome_recorded_at / missing
+-- (its outcome type is incident_status), then archived_at once it is archived.
+-- A genuine one gets raised_at and its traceability_report (JSON).
 CREATE TABLE IF NOT EXISTS incidents (
     issue_id               TEXT PRIMARY KEY,
     product_name           TEXT,
+    producer_id            TEXT,
     issue_description      TEXT,
     order_number           TEXT,
     customer_contact_email TEXT,
     issue_type             TEXT,
     issue_severity         TEXT,
     incident_status        TEXT,
+    created_at             TEXT NOT NULL,
     raised_at              TEXT,
-    created_at             TEXT NOT NULL
+    outcome_reason         TEXT,
+    outcome_recorded_at    TEXT,
+    missing                TEXT NOT NULL DEFAULT '[]',
+    archived_at            TEXT,
+    traceability_report    TEXT
 );
 
--- CF1: why an incident ended without a recall (was the in-memory "outcomes" dict).
-CREATE TABLE IF NOT EXISTS outcomes (
-    issue_id     TEXT PRIMARY KEY,
-    outcome_type TEXT NOT NULL,
-    reason       TEXT NOT NULL,
-    recorded_at  TEXT NOT NULL,
-    order_number TEXT,
-    product_name TEXT,
-    missing      TEXT NOT NULL DEFAULT '[]'
-);
-
--- CF1: frozen copy of the incident and its outcome (was incident_archive.json).
-CREATE TABLE IF NOT EXISTS incident_archive (
-    issue_id    TEXT PRIMARY KEY,
-    archived_at TEXT NOT NULL,
-    snapshot    TEXT NOT NULL
-);
-
--- CF1: one report per genuine-risk incident (was traceability_reports/*.json).
-CREATE TABLE IF NOT EXISTS traceability_reports (
-    report_id    TEXT PRIMARY KEY,
-    issue_id     TEXT NOT NULL UNIQUE,
-    generated_at TEXT NOT NULL,
-    product_id   TEXT,
-    producer_id  TEXT,
-    report       TEXT NOT NULL
-);
-
--- CF2: one row per stakeholder per incident (was notification_records.json).
+-- CF2: one row per stakeholder per incident ("Notification Records").
+-- customer_outcome: "disposed" or "returned" (from the customer's form), or "flagged"
+-- if they never confirmed. Empty on the producer's row.
 CREATE TABLE IF NOT EXISTS notification_records (
-    incident_id    TEXT NOT NULL,
-    stakeholder    TEXT NOT NULL,
-    stakeholder_id TEXT NOT NULL DEFAULT '',
-    outcome        TEXT,
-    recorded_at    TEXT NOT NULL,
+    incident_id      TEXT NOT NULL,
+    stakeholder      TEXT NOT NULL,
+    stakeholder_id   TEXT NOT NULL DEFAULT '',
+    customer_outcome TEXT,
+    recorded_at      TEXT NOT NULL,
     PRIMARY KEY (incident_id, stakeholder, stakeholder_id)
 );
 
--- CF2: one row per incident (was recall_records.json).
+-- CF2: one row per recall ("Recall Records"). The product, producer, issue type and
+-- severity are on the incident; who was notified is in notification_records.
 CREATE TABLE IF NOT EXISTS recall_records (
-    incident_id          TEXT PRIMARY KEY,
-    product_name         TEXT,
-    producer_id          TEXT,
-    issue_type           TEXT,
-    severity             TEXT,
-    product_suspended    INTEGER NOT NULL DEFAULT 0,
-    affected_customers   TEXT NOT NULL DEFAULT '[]',
-    affected_orders      TEXT NOT NULL DEFAULT '[]',
-    notification_results TEXT NOT NULL DEFAULT '[]',
-    producer_outcome     TEXT,
-    review_decision      TEXT,
-    reviewer_name        TEXT,
-    review_notes         TEXT,
-    closed_at            TEXT
+    incident_id       TEXT PRIMARY KEY REFERENCES incidents (issue_id),
+    product_suspended INTEGER NOT NULL DEFAULT 0,
+    affected_orders   TEXT NOT NULL DEFAULT '[]',
+    review_decision   TEXT,
+    reviewer_name     TEXT,
+    review_notes      TEXT,
+    closed_at         TEXT
 );
 """
 
 # Data seeding
 # Loaded only into empty tables. The producers, products and order numbers are the
 # CF1 test data. The customers and emails are placeholders so that CF2 has someone
-# to notify; replace them by importing your real orders (migrate_json_to_db.py).
+# to notify.
 
 SEED_PRODUCERS = [
     ("prod-001", "Producer1", "Producer1@email.com"),
@@ -145,15 +124,24 @@ SEED_PRODUCTS = [
     ("P004", "Chicken", "prod-002"),
 ]
 
-# order_id, customer_id, contact_email, product name, producer id
+SEED_CUSTOMERS = [
+    ("C001", "customer1@example.com"),
+    ("C002", "customer2@example.com"),
+    ("C003", "customer3@example.com"),
+    ("C004", "customer4@example.com"),
+    ("C005", None),  # no email: exercises CF2's SEND_FAILED path
+    ("C006", "customer6@example.com"),
+]
+
+# order_id, customer_id, product_id
 SEED_ORDERS = [
-    ("O1001", "C001", "customer1@example.com", "Pizza", "prod-001"),
-    ("O1002", "C002", "customer2@example.com", "Apple", "prod-001"),
-    ("O1003", "C003", "customer3@example.com", "Cake", "prod-001"),
-    ("O1004", "C001", "customer1@example.com", "Pizza", "prod-001"),  # repeat customer
-    ("O1005", "C004", "customer4@example.com", "Pizza", "prod-001"),
-    ("O1006", "C005", None, "Pizza", "P001"),  # no email: exercises CF2's SEND_FAILED path
-    ("O1007", "C006", "customer6@example.com", "Apple", "prod-001"),
+    ("O1001", "C001", "P001"),
+    ("O1002", "C002", "P002"),
+    ("O1003", "C003", "P003"),
+    ("O1004", "C001", "P001"),  # repeat customer
+    ("O1005", "C004", "P001"),
+    ("O1006", "C005", "P001"),
+    ("O1007", "C006", "P002"),
 ]
 
 
@@ -177,23 +165,30 @@ def init_db() -> None:
     global _ready
     conn = _open()
     try:
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+        has_tables = conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'").fetchone()[0]
+        if has_tables and version != SCHEMA_VERSION:
+            raise RuntimeError(
+                f"{DB_PATH} uses an older table layout (version {version}, expected {SCHEMA_VERSION}). "
+                "Delete the file and restart the workers to create a fresh one."
+            )
+
         # WAL lets a second process read while this one writes.
         conn.execute("PRAGMA journal_mode = WAL")
         conn.executescript(SCHEMA)
+        conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
         if conn.execute("SELECT COUNT(*) FROM producers").fetchone()[0] == 0:
             conn.executemany("INSERT INTO producers (id, name, email) VALUES (?, ?, ?)", SEED_PRODUCERS)
         if conn.execute("SELECT COUNT(*) FROM products").fetchone()[0] == 0:
             conn.executemany("INSERT INTO products (id, name, producer_id) VALUES (?, ?, ?)", SEED_PRODUCTS)
+        if conn.execute("SELECT COUNT(*) FROM customers").fetchone()[0] == 0:
+            conn.executemany("INSERT INTO customers (id, email) VALUES (?, ?)", SEED_CUSTOMERS)
         if conn.execute("SELECT COUNT(*) FROM orders").fetchone()[0] == 0:
-            for order_id, customer_id, email, product, producer in SEED_ORDERS:
+            for order_id, customer_id, product_id in SEED_ORDERS:
+                conn.execute("INSERT INTO orders (order_id, customer_id) VALUES (?, ?)", (order_id, customer_id))
                 conn.execute(
-                    "INSERT INTO orders (order_id, customer_id, contact_email) VALUES (?, ?, ?)",
-                    (order_id, customer_id, email),
-                )
-                conn.execute(
-                    "INSERT INTO order_items (order_id, product_name, producer_id) VALUES (?, ?, ?)",
-                    (order_id, product, producer),
+                    "INSERT INTO order_items (order_id, product_id) VALUES (?, ?)", (order_id, product_id)
                 )
         conn.commit()
     finally:
@@ -248,9 +243,10 @@ def _orders_for(conn: sqlite3.Connection, product_name: str, producer_id: str) -
         FROM orders o
         WHERE EXISTS (
             SELECT 1 FROM order_items i
+            JOIN products p ON p.id = i.product_id
             WHERE i.order_id = o.order_id
-              AND i.product_name = ? COLLATE NOCASE
-              AND i.producer_id = ? COLLATE NOCASE
+              AND p.name = ? COLLATE NOCASE
+              AND p.producer_id = ? COLLATE NOCASE
         )
         ORDER BY o.rowid
         """,
@@ -258,16 +254,23 @@ def _orders_for(conn: sqlite3.Connection, product_name: str, producer_id: str) -
     ).fetchall()
 
 
+def _order_ids_for_product_id(conn: sqlite3.Connection, product_id: str) -> list[str]:
+    rows = conn.execute(
+        """
+        SELECT o.order_id FROM orders o
+        JOIN order_items i ON i.order_id = o.order_id
+        WHERE i.product_id = ?
+        ORDER BY o.rowid
+        """,
+        (product_id,),
+    ).fetchall()
+    return [r["order_id"] for r in rows]
+
+
 def order_ids_for_product(product_id: str) -> list[str]:
     """Order numbers that contain the product (CF1: the affected orders)."""
     with connect() as conn:
-        product = conn.execute(
-            "SELECT name, producer_id FROM products WHERE id = ?", (product_id,)
-        ).fetchone()
-        if product is None:
-            return []
-        rows = _orders_for(conn, product["name"], product["producer_id"])
-    return [r["order_id"] for r in rows]
+        return _order_ids_for_product_id(conn, product_id)
 
 
 def related_products(producer_id: str, exclude_product_id: str) -> list[dict]:
@@ -281,7 +284,7 @@ def related_products(producer_id: str, exclude_product_id: str) -> list[dict]:
             {
                 "product_id": p["id"],
                 "product_name": p["name"],
-                "orders": [r["order_id"] for r in _orders_for(conn, p["name"], producer_id)],
+                "orders": _order_ids_for_product_id(conn, p["id"]),
             }
             for p in products
         ]
@@ -300,17 +303,13 @@ def affected_orders_and_customers(product_name: str, producer_id: str) -> tuple[
 
 
 def customer_email(customer_id: str) -> str | None:
-    """The customer's contact email from their orders, if any order has one."""
+    """The customer's contact email, if one is on record."""
     with connect() as conn:
         row = conn.execute(
-            """
-            SELECT contact_email FROM orders
-            WHERE customer_id = ? AND contact_email IS NOT NULL AND contact_email != ''
-            ORDER BY rowid LIMIT 1
-            """,
+            "SELECT email FROM customers WHERE id = ? AND email IS NOT NULL AND email != ''",
             (customer_id,),
         ).fetchone()
-    return row["contact_email"] if row else None
+    return row["email"] if row else None
 
 
 def suspend_product(product_name: str, producer_id: str, incident_id: str, suspended_at: str) -> None:
@@ -338,6 +337,7 @@ def suspend_product(product_name: str, producer_id: str, incident_id: str, suspe
 # CF1
 _INCIDENT_FIELDS = {
     "product_name",
+    "producer_id",
     "issue_description",
     "order_number",
     "customer_contact_email",
@@ -400,101 +400,61 @@ def update_incident(issue_id: str, **fields) -> bool:
 def get_incident(issue_id: str) -> dict | None:
     with connect() as conn:
         row = conn.execute("SELECT * FROM incidents WHERE issue_id = ?", (issue_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def save_outcome(outcome: dict) -> None:
-    with connect() as conn:
-        conn.execute(
-            """
-            INSERT INTO outcomes (issue_id, outcome_type, reason, recorded_at,
-                                  order_number, product_name, missing)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT (issue_id) DO UPDATE SET
-                outcome_type = excluded.outcome_type,
-                reason = excluded.reason,
-                recorded_at = excluded.recorded_at,
-                order_number = excluded.order_number,
-                product_name = excluded.product_name,
-                missing = excluded.missing
-            """,
-            (
-                outcome["issue_id"],
-                outcome["outcome_type"],
-                outcome["reason"],
-                outcome["recorded_at"],
-                outcome.get("order_number"),
-                outcome.get("product_name"),
-                json.dumps(outcome.get("missing") or []),
-            ),
-        )
-
-
-def get_outcome(issue_id: str) -> dict | None:
-    with connect() as conn:
-        row = conn.execute("SELECT * FROM outcomes WHERE issue_id = ?", (issue_id,)).fetchone()
     if row is None:
         return None
-    outcome = dict(row)
-    outcome["missing"] = _json_list(outcome["missing"])
-    return outcome
+    incident = dict(row)
+    incident["missing"] = _json_list(incident["missing"])
+    if incident["traceability_report"]:
+        incident["traceability_report"] = json.loads(incident["traceability_report"])
+    return incident
 
 
-def save_archive(issue_id: str, snapshot: dict, archived_at: str | None = None) -> str:
-    """Store a frozen copy of the incident. Archiving twice keeps the latest copy."""
+def record_outcome(issue_id: str, outcome_type: str, reason: str, recorded_at: str,
+                   missing: list[str] | None = None) -> bool:
+    """Record why an incident ended without a recall. The outcome type becomes its status."""
+    with connect() as conn:
+        cur = conn.execute(
+            """
+            UPDATE incidents
+            SET incident_status = ?, outcome_reason = ?, outcome_recorded_at = ?, missing = ?
+            WHERE issue_id = ?
+            """,
+            (outcome_type, reason, recorded_at, json.dumps(missing or []), issue_id),
+        )
+    return cur.rowcount > 0
+
+
+def archive_incident(issue_id: str, archived_at: str | None = None) -> str | None:
+    """Mark an incident with a recorded outcome as archived.
+
+    Returns the archive time, or None if the incident has no recorded outcome.
+    Archiving twice keeps the latest time.
+    """
     archived_at = archived_at or _now()
     with connect() as conn:
-        conn.execute(
-            """
-            INSERT INTO incident_archive (issue_id, archived_at, snapshot)
-            VALUES (?, ?, ?)
-            ON CONFLICT (issue_id) DO UPDATE SET
-                archived_at = excluded.archived_at,
-                snapshot = excluded.snapshot
-            """,
-            (issue_id, archived_at, json.dumps(snapshot)),
+        cur = conn.execute(
+            "UPDATE incidents SET archived_at = ? WHERE issue_id = ? AND outcome_recorded_at IS NOT NULL",
+            (archived_at, issue_id),
         )
-    return archived_at
+    return archived_at if cur.rowcount > 0 else None
 
 
-def get_archive(issue_id: str) -> dict | None:
+def save_traceability_report(issue_id: str, report: dict) -> bool:
+    """Attach the traceability report to its incident. Returns False if there is no such incident."""
     with connect() as conn:
-        row = conn.execute("SELECT * FROM incident_archive WHERE issue_id = ?", (issue_id,)).fetchone()
-    if row is None:
-        return None
-    return {"issue_id": row["issue_id"], "archived_at": row["archived_at"], "snapshot": json.loads(row["snapshot"])}
-
-
-def save_traceability_report(report: dict) -> None:
-    with connect() as conn:
-        conn.execute(
-            """
-            INSERT INTO traceability_reports (report_id, issue_id, generated_at,
-                                              product_id, producer_id, report)
-            VALUES (?, ?, ?, ?, ?, ?)
-            ON CONFLICT (report_id) DO UPDATE SET
-                generated_at = excluded.generated_at,
-                product_id = excluded.product_id,
-                producer_id = excluded.producer_id,
-                report = excluded.report
-            """,
-            (
-                report["report_id"],
-                report["issue_id"],
-                report["generated_at"],
-                report.get("product_id"),
-                report.get("producer_id"),
-                json.dumps(report),
-            ),
+        cur = conn.execute(
+            "UPDATE incidents SET traceability_report = ? WHERE issue_id = ?",
+            (json.dumps(report), issue_id),
         )
+    return cur.rowcount > 0
 
 
 def get_traceability_report(issue_id: str) -> dict | None:
     with connect() as conn:
         row = conn.execute(
-            "SELECT report FROM traceability_reports WHERE issue_id = ?", (issue_id,)
+            "SELECT traceability_report FROM incidents WHERE issue_id = ?", (issue_id,)
         ).fetchone()
-    return json.loads(row["report"]) if row else None
+    return json.loads(row["traceability_report"]) if row and row["traceability_report"] else None
 
 
 # CF2
@@ -504,10 +464,10 @@ def save_notification_records(records: list[dict]) -> None:
     with connect() as conn:
         conn.executemany(
             """
-            INSERT INTO notification_records (incident_id, stakeholder, stakeholder_id, outcome, recorded_at)
+            INSERT INTO notification_records (incident_id, stakeholder, stakeholder_id, customer_outcome, recorded_at)
             VALUES (?, ?, ?, ?, ?)
             ON CONFLICT (incident_id, stakeholder, stakeholder_id) DO UPDATE SET
-                outcome = excluded.outcome,
+                customer_outcome = excluded.customer_outcome,
                 recorded_at = excluded.recorded_at
             """,
             [
@@ -515,7 +475,7 @@ def save_notification_records(records: list[dict]) -> None:
                     r["incident_id"],
                     r["stakeholder"],
                     r.get("stakeholder_id") or "",
-                    r.get("outcome"),
+                    r.get("customer_outcome"),
                     r["recorded_at"],
                 )
                 for r in records
@@ -532,25 +492,16 @@ def get_notification_records(incident_id: str) -> list[dict]:
 
 
 def save_recall_record(incident_id: str, fields: dict) -> None:
-    """Create or update the single recall record for an incident."""
+    """Create or update the single recall record for a CF1 incident."""
     with connect() as conn:
         conn.execute(
             """
-            INSERT INTO recall_records (incident_id, product_name, producer_id, issue_type, severity,
-                                        product_suspended, affected_customers, affected_orders,
-                                        notification_results, producer_outcome, review_decision,
-                                        reviewer_name, review_notes, closed_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO recall_records (incident_id, product_suspended, affected_orders,
+                                        review_decision, reviewer_name, review_notes, closed_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (incident_id) DO UPDATE SET
-                product_name = excluded.product_name,
-                producer_id = excluded.producer_id,
-                issue_type = excluded.issue_type,
-                severity = excluded.severity,
                 product_suspended = excluded.product_suspended,
-                affected_customers = excluded.affected_customers,
                 affected_orders = excluded.affected_orders,
-                notification_results = excluded.notification_results,
-                producer_outcome = excluded.producer_outcome,
                 review_decision = excluded.review_decision,
                 reviewer_name = excluded.reviewer_name,
                 review_notes = excluded.review_notes,
@@ -558,15 +509,8 @@ def save_recall_record(incident_id: str, fields: dict) -> None:
             """,
             (
                 incident_id,
-                fields.get("product_name"),
-                fields.get("producer_id"),
-                fields.get("issue_type"),
-                fields.get("severity"),
                 1 if fields.get("product_suspended") else 0,
-                json.dumps(fields.get("affected_customers") or []),
                 json.dumps(fields.get("affected_orders") or []),
-                json.dumps(fields.get("notification_results") or []),
-                fields.get("producer_outcome"),
                 fields.get("review_decision"),
                 fields.get("reviewer_name"),
                 fields.get("review_notes"),
@@ -576,12 +520,21 @@ def save_recall_record(incident_id: str, fields: dict) -> None:
 
 
 def get_recall_record(incident_id: str) -> dict | None:
+    """The recall record together with its incident's product details."""
     with connect() as conn:
-        row = conn.execute("SELECT * FROM recall_records WHERE incident_id = ?", (incident_id,)).fetchone()
+        row = conn.execute(
+            """
+            SELECT r.*, i.product_name, i.producer_id, i.issue_type, i.issue_severity
+            FROM recall_records r
+            JOIN incidents i ON i.issue_id = r.incident_id
+            WHERE r.incident_id = ?
+            """,
+            (incident_id,),
+        ).fetchone()
     if row is None:
         return None
     record = dict(row)
     record["product_suspended"] = bool(record["product_suspended"])
-    for key in ("affected_customers", "affected_orders", "notification_results"):
-        record[key] = _json_list(record[key])
+    record["affected_orders"] = _json_list(record["affected_orders"])
     return record
+

@@ -1,8 +1,8 @@
 # Authors:
-#   - Lewis McManus
-#   - Sunil Patel
+#   - Lewis McManus: 23024669
+#   - Sunil Patel: 22028438
 # Created Date: 02/12/2026
-# Last Updated: 08/12/2026
+# Last Updated: 09/12/2026
 
 
 #region imports
@@ -71,6 +71,13 @@ async def _publish(
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
+
+def _clean_choice(value) -> str | None:
+    if not isinstance(value, str):
+        return None
+    return value.strip().strip("\"'").strip().lower() or None
+#Strips them and lower-cases the text.
+
 #endregion
 
 #region service tasks
@@ -119,7 +126,6 @@ async def record_communications(job: ConnectedJobContext) -> dict[str, object]:
     variables = job.variables.to_dict()
     incident_id = _require(variables, "incidentId")["incidentId"]
     results = variables.get("notificationResults") or []
-    producer_outcome = variables.get("producerOutcome")
     recorded_at = _now()
 
     new_records = [
@@ -127,7 +133,7 @@ async def record_communications(job: ConnectedJobContext) -> dict[str, object]:
             "incident_id": incident_id,
             "stakeholder": "customer",
             "stakeholder_id": r.get("customerId"),
-            "outcome": r.get("outcome"),
+            "customer_outcome": _clean_choice(r.get("customerOutcome")),
             "recorded_at": recorded_at,
         }
         for r in results
@@ -137,14 +143,14 @@ async def record_communications(job: ConnectedJobContext) -> dict[str, object]:
             "incident_id": incident_id,
             "stakeholder": "producer",
             "stakeholder_id": variables.get("producerId"),
-            "outcome": producer_outcome,
+            "customer_outcome": None,
             "recorded_at": recorded_at,
         }
     )
 
     db.save_notification_records(new_records)
 
-    flagged = [r["stakeholder_id"] for r in new_records if r["outcome"] == "flagged"]
+    flagged = [r["stakeholder_id"] for r in new_records if r["customer_outcome"] == "flagged"]
     job.log.info(f"Recorded {len(new_records)} communication(s); {len(flagged)} flagged")
 
     return {
@@ -161,16 +167,11 @@ async def update_recall_record(job: ConnectedJobContext) -> dict[str, object]:
 
     db.save_recall_record(
         incident_id,
+        # Product, producer, issue type and severity are on CF1's incident record.
+        # Who was notified, and how it went, is in the notification records.
         {
-            "product_name": variables.get("productName"),
-            "producer_id": variables.get("producerId"),
-            "issue_type": variables.get("issueType"),
-            "severity": variables.get("severity"),
             "product_suspended": variables.get("productSuspended", False),
-            "affected_customers": variables.get("affectedCustomers", []),
             "affected_orders": variables.get("affectedOrders", []),
-            "notification_results": variables.get("notificationResults", []),
-            "producer_outcome": variables.get("producerOutcome"),
             "review_decision": variables.get("reviewDecision"),
             "reviewer_name": variables.get("reviewerName"),
             "review_notes": variables.get("reviewNotes"),
@@ -296,7 +297,7 @@ async def confirm_disposal(job: ConnectedJobContext) -> dict[str, object]:
         job,
         MSG_CUSTOMER_CONFIRMATION,
         f"{incident_id}-{customer_id}",
-        {"disposalMethod": variables.get("disposalMethod", "")},
+        {"disposalMethod": _clean_choice(variables.get("disposalMethod"))},
     )
     return {"confirmationSentAt": _now()}
 #Job type: confirm-disposal. Element: Send Recalled Products Back (Customer pool)

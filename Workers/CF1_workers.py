@@ -2,7 +2,7 @@
 #   - Lawrence Griffin-Felton: 23035324
 #   - Joe Crebbin: 23013655
 # Created Date: 02/12/2026
-# Last Updated: 08/12/2026
+# Last Updated: 09/12/2026
  
 #region Imports
 import asyncio
@@ -39,8 +39,6 @@ class Outcome:
     outcome_type: str
     reason: str
     recorded_at: str
-    order_number: str | None = None
-    product_name: str | None = None
     missing: list[str] = field(default_factory=list)
  
 @dataclass
@@ -192,15 +190,11 @@ async def record_outcome(job: ConnectedJobContext) -> dict[str, object]:
         outcome_type=outcome_type,
         reason=reason,
         recorded_at=datetime.now(timezone.utc).isoformat(),
-        order_number=variables.get("order_number"),
-        product_name=variables.get("product_name"),
         missing=missing,
     )
-    db.save_outcome(asdict(outcome))
- 
-    # Keep the incident record in step with the outcome
-    db.update_incident(issue_id, incident_status=outcome_type)
- 
+    # Stores the outcome on the incident record
+    db.record_outcome(**asdict(outcome))
+
     return {
         "outcome_type": outcome.outcome_type,
         "outcome_reason": outcome.reason,
@@ -210,17 +204,15 @@ async def archive_incident(job: ConnectedJobContext) -> dict[str, object]:
     variables = job.variables.to_dict()
     issue_id = variables.get("issue_id")
  
-    outcome = db.get_outcome(issue_id)
-    if outcome is None:
+    # Marks the incident as archived. Only possible once its outcome has been recorded.
+    archived_at = db.archive_incident(issue_id)
+    if archived_at is None:
         raise JobError(
             error_code="ARCHIVE_INCIDENT-001",
             message="No recorded outcome found for this incident.",
         )
- 
-    # Saves a frozen copy of the incident and its outcome to the archive table
-    db.save_archive(issue_id, {"incident": db.get_incident(issue_id), "outcome": outcome})
- 
-    return {"archived": True}
+
+    return {"archived": True, "archived_at": archived_at}
  
 async def raise_incident(job: ConnectedJobContext) -> dict[str, object]:
     # Read the process variables supplied to this job.
@@ -284,8 +276,8 @@ async def generate_traceability_report(job: ConnectedJobContext) -> dict[str, ob
         customer_contact_email=variables.get("customer_contact_email"),
     )
  
-    # Save the report
-    db.save_traceability_report(asdict(report))
+    # Attach the report to the incident record
+    db.save_traceability_report(issue_id, asdict(report))
  
     print(f"Traceability report generated: {report.report_id}")
  

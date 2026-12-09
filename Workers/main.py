@@ -5,13 +5,36 @@
 # Last Updated: 08/12/2026
 # Notes: Code Adjusted Based on Examples Provided in Blackboard
 import asyncio
+import os
+from dotenv import load_dotenv
 
+#region Loads Evnironment Vairables
+# Loads the environment variables from .env automcattically
+load_dotenv()
+
+# Maps required variables from the environemnt vairables
+if not os.getenv("CAMUNDA_REST_ADDRESS") and os.getenv("ZEEBE_REST_ADDRESS"):
+    os.environ["CAMUNDA_REST_ADDRESS"] = os.environ["ZEEBE_REST_ADDRESS"]
+
+if not os.getenv("CAMUNDA_CLIENT_ID") and os.getenv("ZEEBE_CLIENT_ID"):
+    os.environ["CAMUNDA_CLIENT_ID"] = os.environ["ZEEBE_CLIENT_ID"]
+
+if not os.getenv("CAMUNDA_CLIENT_SECRET") and os.getenv("ZEEBE_CLIENT_SECRET"):
+    os.environ["CAMUNDA_CLIENT_SECRET"] = os.environ["ZEEBE_CLIENT_SECRET"]
+
+os.environ.setdefault("CAMUNDA_AUTH_STRATEGY", "OAUTH")
+
+#region loads workers
 from camunda_orchestration_sdk import CamundaAsyncClient
-
 import db
 from CF1_workers import register_workers as register_cf1_workers
 from CF2_workers import register_workers as register_cf2_workers
 
+
+# Validates required credentials
+for key in ("CAMUNDA_REST_ADDRESS", "CAMUNDA_CLIENT_ID", "CAMUNDA_CLIENT_SECRET"):
+    if not os.getenv(key):
+        raise RuntimeError(f"Missing required environment variable: {key}")
 
 async def main() -> None:
     # Create the tables and load the seed data if the database is new.

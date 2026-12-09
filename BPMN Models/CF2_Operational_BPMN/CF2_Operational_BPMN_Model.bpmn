@@ -257,12 +257,16 @@
     <bpmn:sequenceFlow id="Flow_10u1wag" sourceRef="Activity_0iilpg0" targetRef="Gateway_1qctqui" />
     <bpmn:sequenceFlow id="Flow_0ofb4d3" sourceRef="Gateway_0ta9lq7" targetRef="Activity_0iilpg0" />
     <bpmn:subProcess id="Activity_0iilpg0">
-      <bpmn:extensionElements />
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:input source="=null" target="disposalMethod" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_0ofb4d3</bpmn:incoming>
       <bpmn:outgoing>Flow_10u1wag</bpmn:outgoing>
       <bpmn:multiInstanceLoopCharacteristics>
         <bpmn:extensionElements>
-          <zeebe:loopCharacteristics inputCollection="=affectedCustomers" inputElement="customerId" outputCollection="notificationResults" outputElement="={customerId: customerId, outcome: outcome}" />
+          <zeebe:loopCharacteristics inputCollection="=affectedCustomers" inputElement="customerId" outputCollection="notificationResults" outputElement="={customerId: customerId, customerOutcome: if disposalMethod = null then &#34;flagged&#34; else disposalMethod}" />
         </bpmn:extensionElements>
       </bpmn:multiInstanceLoopCharacteristics>
       <bpmn:startEvent id="Event_0sqyvq1" name="Customer Notification Start">

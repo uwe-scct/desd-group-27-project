@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_UC3_Basic" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Web Modeler" exporterVersion="64767e4" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.5.0">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_UC3_Basic" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Web Modeler" exporterVersion="5c6bc82" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.5.0">
   <bpmn:collaboration id="Collaboration_0t4voxf">
     <bpmn:participant id="Participant_1oswy6c" name="Food Quality Incident and Customer Tracability" processRef="Process_x4jomez" />
     <bpmn:participant id="Participant_1ck28az" name="Producer" processRef="Process_10zh2nz" />
@@ -29,52 +29,41 @@
         <bpmn:flowNodeRef>Event_0y8rhtl</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
-    <bpmn:serviceTask id="Task_Trace" name="Identify producer &#38; affected orders">
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_Suspend" targetRef="Task_Notify" />
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="Task_Review" targetRef="End_Closed" />
+    <bpmn:sequenceFlow id="Flow_1m59arg" sourceRef="Task_Notify" targetRef="Task_Review" />
+    <bpmn:sequenceFlow id="Flow_NoRiskEnd" sourceRef="Task_CloseNoRisk" targetRef="End_NoRisk" />
+    <bpmn:sequenceFlow id="Flow_Risk" name="Yes" sourceRef="Gateway_Risk" targetRef="Task_Suspend">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=riskConfirmed = false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_NoRisk" name="No" sourceRef="Gateway_Risk" targetRef="Task_CloseNoRisk">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=riskConfirmed = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_0cl0i4y" sourceRef="Activity_1uqlrjn" targetRef="Gateway_Risk" />
+    <bpmn:sequenceFlow id="Flow_068rcvy" sourceRef="Event_0kskf1j" targetRef="Activity_1uqlrjn" />
+    <bpmn:sequenceFlow id="Flow_0bt45pr" sourceRef="Event_0y8rhtl" targetRef="Task_CreateIncident" />
+    <bpmn:sequenceFlow id="Flow_097b0cc" sourceRef="Task_Trace" targetRef="Event_1otu095" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_CreateIncident" targetRef="Task_Trace" />
+    <bpmn:startEvent id="Event_0y8rhtl" name="Receive Incident Report">
+      <bpmn:outgoing>Flow_0bt45pr</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_01znuiu" messageRef="Message_3dmf5mp" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Task_Suspend" name="Suspend product from sale">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="trace-product-orders" />
+        <zeebe:taskDefinition type="suspend-product" />
       </bpmn:extensionElements>
-      <bpmn:incoming>Flow_2</bpmn:incoming>
-      <bpmn:outgoing>Flow_097b0cc</bpmn:outgoing>
+      <bpmn:incoming>Flow_Risk</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:serviceTask id="Task_CreateIncident" name="Create incident record">
+    <bpmn:serviceTask id="Task_Notify" name="Notify affected customers &#38; record results">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="create-incident-record" />
+        <zeebe:taskDefinition type="notify-customers" />
       </bpmn:extensionElements>
-      <bpmn:incoming>Flow_0bt45pr</bpmn:incoming>
-      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_1m59arg</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:serviceTask id="Activity_1uqlrjn" name="Determine Genuine Risk">
-      <bpmn:extensionElements>
-        <zeebe:taskDefinition type="determine-genuine-risk" />
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_068rcvy</bpmn:incoming>
-      <bpmn:outgoing>Flow_0cl0i4y</bpmn:outgoing>
-    </bpmn:serviceTask>
-    <bpmn:intermediateThrowEvent id="Event_1otu095" name="Request Producer Findings">
-      <bpmn:extensionElements>
-        <zeebe:taskDefinition type="request-producer-findings" />
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_097b0cc</bpmn:incoming>
-      <bpmn:messageEventDefinition id="MessageEventDefinition_153zjux" />
-    </bpmn:intermediateThrowEvent>
-    <bpmn:intermediateCatchEvent id="Event_0kskf1j" name="Receive Producer Findings">
-      <bpmn:outgoing>Flow_068rcvy</bpmn:outgoing>
-      <bpmn:messageEventDefinition id="MessageEventDefinition_1gcjfen" messageRef="Message_0tieb7k" />
-    </bpmn:intermediateCatchEvent>
-    <bpmn:exclusiveGateway id="Gateway_Risk" name="Genuine risk?">
-      <bpmn:incoming>Flow_0cl0i4y</bpmn:incoming>
-      <bpmn:outgoing>Flow_NoRisk</bpmn:outgoing>
-      <bpmn:outgoing>Flow_Risk</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-    <bpmn:serviceTask id="Task_CloseNoRisk" name="Record outcome &#38; close incident">
-      <bpmn:extensionElements>
-        <zeebe:taskDefinition type="close-incident-no-risk" />
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_NoRisk</bpmn:incoming>
-      <bpmn:outgoing>Flow_NoRiskEnd</bpmn:outgoing>
-    </bpmn:serviceTask>
-    <bpmn:endEvent id="End_NoRisk" name="Closed - no risk">
-      <bpmn:incoming>Flow_NoRiskEnd</bpmn:incoming>
+    <bpmn:endEvent id="End_Closed" name="Incident closed">
+      <bpmn:incoming>Flow_8</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:userTask id="Task_Review" name="Review &#38; close incident">
       <bpmn:extensionElements>
@@ -84,42 +73,53 @@
       <bpmn:incoming>Flow_1m59arg</bpmn:incoming>
       <bpmn:outgoing>Flow_8</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:endEvent id="End_Closed" name="Incident closed">
-      <bpmn:incoming>Flow_8</bpmn:incoming>
+    <bpmn:endEvent id="End_NoRisk" name="Closed - no risk">
+      <bpmn:incoming>Flow_NoRiskEnd</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:serviceTask id="Task_Notify" name="Notify affected customers &#38; record results">
+    <bpmn:serviceTask id="Task_CloseNoRisk" name="Record outcome &#38; close incident">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="notify-customers" />
+        <zeebe:taskDefinition type="close-incident-no-risk" />
       </bpmn:extensionElements>
-      <bpmn:incoming>Flow_5</bpmn:incoming>
-      <bpmn:outgoing>Flow_1m59arg</bpmn:outgoing>
+      <bpmn:incoming>Flow_NoRisk</bpmn:incoming>
+      <bpmn:outgoing>Flow_NoRiskEnd</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:serviceTask id="Task_Suspend" name="Suspend product from sale">
+    <bpmn:exclusiveGateway id="Gateway_Risk" name="Genuine risk?">
+      <bpmn:incoming>Flow_0cl0i4y</bpmn:incoming>
+      <bpmn:outgoing>Flow_NoRisk</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Risk</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateCatchEvent id="Event_0kskf1j" name="Receive Producer Findings">
+      <bpmn:outgoing>Flow_068rcvy</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_1gcjfen" messageRef="Message_0tieb7k" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateThrowEvent id="Event_1otu095" name="Request Producer Findings">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="suspend-product" />
+        <zeebe:taskDefinition type="request-producer-findings" />
       </bpmn:extensionElements>
-      <bpmn:incoming>Flow_Risk</bpmn:incoming>
-      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+      <bpmn:incoming>Flow_097b0cc</bpmn:incoming>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_153zjux" />
+    </bpmn:intermediateThrowEvent>
+    <bpmn:serviceTask id="Activity_1uqlrjn" name="Determine Genuine Risk">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="determine-genuine-risk" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_068rcvy</bpmn:incoming>
+      <bpmn:outgoing>Flow_0cl0i4y</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:startEvent id="Event_0y8rhtl" name="Receive Incident Report">
-      <bpmn:outgoing>Flow_0bt45pr</bpmn:outgoing>
-      <bpmn:messageEventDefinition id="MessageEventDefinition_01znuiu" messageRef="Message_3dmf5mp" />
-    </bpmn:startEvent>
-    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_CreateIncident" targetRef="Task_Trace" />
-    <bpmn:sequenceFlow id="Flow_097b0cc" sourceRef="Task_Trace" targetRef="Event_1otu095" />
-    <bpmn:sequenceFlow id="Flow_0bt45pr" sourceRef="Event_0y8rhtl" targetRef="Task_CreateIncident" />
-    <bpmn:sequenceFlow id="Flow_068rcvy" sourceRef="Event_0kskf1j" targetRef="Activity_1uqlrjn" />
-    <bpmn:sequenceFlow id="Flow_0cl0i4y" sourceRef="Activity_1uqlrjn" targetRef="Gateway_Risk" />
-    <bpmn:sequenceFlow id="Flow_NoRisk" name="No" sourceRef="Gateway_Risk" targetRef="Task_CloseNoRisk">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=riskConfirmed = true</bpmn:conditionExpression>
-    </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_Risk" name="Yes" sourceRef="Gateway_Risk" targetRef="Task_Suspend">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=riskConfirmed = false</bpmn:conditionExpression>
-    </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_NoRiskEnd" sourceRef="Task_CloseNoRisk" targetRef="End_NoRisk" />
-    <bpmn:sequenceFlow id="Flow_1m59arg" sourceRef="Task_Notify" targetRef="Task_Review" />
-    <bpmn:sequenceFlow id="Flow_8" sourceRef="Task_Review" targetRef="End_Closed" />
-    <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_Suspend" targetRef="Task_Notify" />
+    <bpmn:serviceTask id="Task_CreateIncident" name="Create incident record">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="create-incident-record" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0bt45pr</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_Trace" name="Identify producer &#38; affected orders">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="trace-product-orders" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_097b0cc</bpmn:outgoing>
+    </bpmn:serviceTask>
   </bpmn:process>
   <bpmn:process id="Process_10zh2nz" isExecutable="false">
     <bpmn:endEvent id="Event_1t1ds19" name="Send Information">
@@ -168,12 +168,12 @@
         <dc:Bounds x="160" y="280" width="1570" height="260" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_09wj26r_di" bpmnElement="Lane_09wj26r" isHorizontal="true">
-        <dc:Bounds x="190" y="400" width="1540" height="140" />
-        <bpmndi:BPMNLabel />
-      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_074v06j_di" bpmnElement="Lane_074v06j" isHorizontal="true">
         <dc:Bounds x="190" y="280" width="1540" height="120" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_09wj26r_di" bpmnElement="Lane_09wj26r" isHorizontal="true">
+        <dc:Bounds x="190" y="400" width="1540" height="140" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_Trace_di" bpmnElement="Task_Trace">
@@ -285,6 +285,33 @@
         <di:waypoint x="1340" y="480" />
         <di:waypoint x="1380" y="480" />
       </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Participant_1ck28az_di" bpmnElement="Participant_1ck28az" isHorizontal="true">
+        <dc:Bounds x="160" y="570" width="1570" height="130" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_14pww3e_di" bpmnElement="Event_1t1ds19">
+        <dc:Bounds x="892" y="622" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="868" y="665" width="84" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0fczysd_di" bpmnElement="Event_1l75ydn">
+        <dc:Bounds x="682" y="622" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="660" y="665" width="81" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ProducerInfo_di" bpmnElement="Task_ProducerInfo">
+        <dc:Bounds x="760" y="600" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_17ubjpd_di" bpmnElement="Flow_17ubjpd">
+        <di:waypoint x="860" y="640" />
+        <di:waypoint x="892" y="640" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0z76bb5_di" bpmnElement="Flow_0z76bb5">
+        <di:waypoint x="718" y="640" />
+        <di:waypoint x="760" y="640" />
+      </bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="Participant_1hqoug0_di" bpmnElement="Participant_1hqoug0" isHorizontal="true">
         <dc:Bounds x="160" y="80" width="1570" height="160" />
         <bpmndi:BPMNLabel />
@@ -313,46 +340,19 @@
         <di:waypoint x="430" y="170" />
         <di:waypoint x="482" y="170" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNShape id="Participant_1ck28az_di" bpmnElement="Participant_1ck28az" isHorizontal="true">
-        <dc:Bounds x="160" y="570" width="1570" height="130" />
-        <bpmndi:BPMNLabel />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_14pww3e_di" bpmnElement="Event_1t1ds19">
-        <dc:Bounds x="892" y="622" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="868" y="665" width="84" height="14" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_0fczysd_di" bpmnElement="Event_1l75ydn">
-        <dc:Bounds x="682" y="622" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="660" y="665" width="81" height="27" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_ProducerInfo_di" bpmnElement="Task_ProducerInfo">
-        <dc:Bounds x="760" y="600" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNEdge id="Flow_17ubjpd_di" bpmnElement="Flow_17ubjpd">
-        <di:waypoint x="860" y="640" />
-        <di:waypoint x="892" y="640" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0z76bb5_di" bpmnElement="Flow_0z76bb5">
-        <di:waypoint x="718" y="640" />
-        <di:waypoint x="760" y="640" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_1k8nq5s_di" bpmnElement="Flow_1k8nq5s">
-        <di:waypoint x="700" y="358" />
-        <di:waypoint x="700" y="622" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_1aq3kzq_di" bpmnElement="Flow_1aq3kzq">
-        <di:waypoint x="910" y="622" />
-        <di:waypoint x="910" y="358" />
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_0fpgdzc_di" bpmnElement="Flow_0fpgdzc">
         <di:waypoint x="500" y="188" />
         <di:waypoint x="500" y="260" />
         <di:waypoint x="340" y="260" />
         <di:waypoint x="340" y="322" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1aq3kzq_di" bpmnElement="Flow_1aq3kzq">
+        <di:waypoint x="910" y="622" />
+        <di:waypoint x="910" y="358" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1k8nq5s_di" bpmnElement="Flow_1k8nq5s">
+        <di:waypoint x="700" y="358" />
+        <di:waypoint x="700" y="622" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
